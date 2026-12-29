@@ -5658,6 +5658,17 @@ function init() {
     });
   }
   el('tStage').addEventListener('click', async e => {
+    const normArMatch = (s) => String(s || '')
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C\u200D]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ی/g, 'ي')
+      .replace(/ک/g, 'ك')
+      .replace(/ہ/g, 'ه')
+      .replace(/ۃ/g, 'ة')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const normArLoose = (s) => normArMatch(s).replace(/ا/g, '');
+
     const tafBtn = e.target.closest('[data-ts-tafseer]');
     if (tafBtn) {
       e.stopImmediatePropagation();
@@ -5674,50 +5685,89 @@ function init() {
       body.innerHTML = `<div class="space-y-2.5">
         <div class="font-ar text-right text-xl leading-loose font-bold" dir="rtl">${escapeHtml(row.ar || '')}</div>
         ${row.ur ? `<div class="font-ur text-right text-sm leading-loose" dir="rtl">${escapeHtml(row.ur)}</div>` : ''}
-        <div id="tsTafseerExtra" class="pt-2 border-t text-xs space-y-2" style="border-color:var(--t-border);color:var(--t-text-2);">Loading Tafseer &amp; matched Ayah details...</div>
+        <div id="tsTafseerExtra" class="pt-2 border-t text-xs space-y-2" style="border-color:var(--t-border);color:var(--t-text-2);">Loading Mufti Taqi Usmani &amp; Tafsirs...</div>
       </div>`;
       p.classList.add('open');
       const extra = el('tsTafseerExtra');
       const sNum = m.surah_start || state.surah;
-      const rowNorm = stripArabicDiacritics(row.ar || '');
+      const rowNorm = normArLoose(row.ar || '');
       let matched = [];
       try {
         const sAyats = await loadSurahAyats(sNum);
         matched = sAyats.filter(a => {
-          const aNorm = stripArabicDiacritics(a.text_imlaei || a.text_simple || a.text_indopak || '');
-          const probe = aNorm.slice(0, Math.min(18, aNorm.length));
-          return probe && rowNorm.includes(probe) || (rowNorm.slice(0, 18) && aNorm.includes(rowNorm.slice(0, 18)));
+          const aNorm = normArLoose(a.text_imlaei || a.text_simple || a.text_indopak || '');
+          const probe = aNorm.slice(0, Math.min(14, aNorm.length));
+          const rProbe = rowNorm.slice(0, Math.min(14, rowNorm.length));
+          return (probe && rowNorm.includes(probe)) || (rProbe && aNorm.includes(rProbe));
         }).slice(0, 3);
       } catch (err) {}
       if (!matched.length) {
-        extra.innerHTML = `<div>No exact Ayah match found in current chunk. Open Library to cache Tafsir Al-Muyassar / Al-Jalalayn and Surah chunks.</div>`;
+        extra.innerHTML = `<div>No exact Ayah match found in current chunk. Open Library to cache Surah &amp; Tafseer chunks.</div>`;
         return;
       }
+      const edDefs = [
+        { slug: 'urd_muhammadtaqiusm', label: 'مفتی تقی عثمانی (اردو — ڈیفالٹ)', rtl: true, cls: 'font-ur', auto: true },
+        { slug: 'urd_mahmoodulhassan', label: 'مولانا محمود الحسن (اردو)', rtl: true, cls: 'font-ur', auto: false },
+        { slug: 'urd_fatehmuhammadja', label: 'مولانا فتح محمد جالندھری (اردو)', rtl: true, cls: 'font-ur', auto: false },
+        { slug: 'ara_kingfahadquranc', label: 'تفسیر المیسر (عربی)', rtl: true, cls: 'font-ar', auto: false },
+        { slug: 'ara_jalaladdinalmah', label: 'تفسیر الجلالین (عربی)', rtl: true, cls: 'font-ar', auto: false },
+        { slug: 'eng_muhammadtaqiusm', label: 'Mufti Taqi Usmani (English)', rtl: false, cls: '', auto: false },
+        { slug: 'alq_en.sahih', label: 'Sahih International (English)', rtl: false, cls: '', auto: false }
+      ];
+      for (const ed of edDefs) {
+        if (ed.auto && !ChunkStore.memCache.editions[ed.slug]) {
+          try { await ChunkStore.loadEdition(ed.slug); } catch (err) {}
+        }
+      }
+      const getEdVerse = (a, slug) => {
+        const mem = ChunkStore.memCache.editions[slug];
+        if (mem && mem.verses && mem.verses[a.verse_key]) return mem.verses[a.verse_key];
+        if (a.tr && a.tr[slug]) return a.tr[slug];
+        if (slug === 'urd_fatehmuhammadja') return a.urdu_jalandhari_default || '';
+        if (slug === 'alq_en.sahih') return a.english_sahih || '';
+        return '';
+      };
+      const missingTafsirs = edDefs.filter(ed => !ChunkStore.memCache.editions[ed.slug] && ed.slug !== 'urd_fatehmuhammadja' && ed.slug !== 'alq_en.sahih');
       extra.innerHTML = matched.map(a => {
-        const en = a.tr?.['alq_en.sahih'] || a.english_sahih || '';
-        const ur = a.tr?.urd_fatehmuhammadja || a.urdu_jalandhari_default || '';
-        const jal = a.tr?.ara_jalaladdinalmah || '';
-        const muy = a.tr?.ara_kingfahadquranc || '';
+        const blocks = edDefs.map(ed => {
+          const txt = getEdVerse(a, ed.slug);
+          if (!txt) return '';
+          return `<div class="pt-1.5 border-t ${ed.cls} ${ed.rtl ? 'text-right' : 'text-left'} text-xs leading-loose" dir="${ed.rtl ? 'rtl' : 'ltr'}" style="border-color:var(--t-border);color:var(--t-text);">
+            <div class="text-[10px] font-bold mb-0.5" style="color:var(--t-gold);">${escapeHtml(ed.label)}</div>
+            <div>${escapeHtml(txt)}</div>
+          </div>`;
+        }).filter(Boolean).join('');
         return `<div class="rounded-xl p-2.5 border space-y-1.5" style="border-color:var(--t-border);background:var(--t-bg);">
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold" style="color:var(--t-accent);">Ayah ${escapeHtml(a.verse_key)}</span>
-            <button type="button" class="t-btn px-2 py-0.5 rounded-md text-[10px]" onclick="jumpToAyah(${a.surah_number},'${escapeHtml(a.verse_key)}')">Open in Reader</button>
+            <button type="button" class="t-btn px-2 py-0.5 rounded-md text-[10px]" data-ts-open-ayah="${a.surah_number}|${escapeHtml(a.verse_key)}">Open in Reader</button>
           </div>
-          ${ur ? `<div class="font-ur text-right text-xs leading-loose" dir="rtl" style="color:var(--t-text);">${escapeHtml(ur)}</div>` : ''}
-          ${en ? `<div class="text-xs leading-relaxed">${escapeHtml(en)}</div>` : ''}
-          ${muy ? `<div class="font-ar text-right text-xs leading-loose pt-1 border-t" dir="rtl" style="border-color:var(--t-border);"><strong style="color:var(--t-gold);">تفسیر المیسر:</strong> ${escapeHtml(muy)}</div>` : ''}
-          ${jal ? `<div class="font-ar text-right text-xs leading-loose pt-1 border-t" dir="rtl" style="border-color:var(--t-border);"><strong style="color:var(--t-gold);">تفسیر الجلالین:</strong> ${escapeHtml(jal)}</div>` : ''}
+          ${blocks}
         </div>`;
-      }).join('') + ((!matched[0].tr?.ara_kingfahadquranc || !matched[0].tr?.ara_jalaladdinalmah)
+      }).join('') + (missingTafsirs.length
         ? `<div class="flex flex-wrap gap-1.5 pt-1">
-            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadMuyassarBtn">Download Tafsir Al-Muyassar</button>
-            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadJalalaynBtn">Download Tafsir Al-Jalalayn</button>
+            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadAllTafsirsBtn">Download All Tafsirs &amp; Urdu Editions (${missingTafsirs.length})</button>
           </div>`
         : '');
-      if (el('tsLoadMuyassarBtn')) el('tsLoadMuyassarBtn').onclick = async () => { showToast('Loading Tafsir Al-Muyassar...'); await ChunkStore.loadEdition('ara_kingfahadquranc'); tafBtn.click(); };
-      if (el('tsLoadJalalaynBtn')) el('tsLoadJalalaynBtn').onclick = async () => { showToast('Loading Tafsir Al-Jalalayn...'); await ChunkStore.loadEdition('ara_jalaladdinalmah'); tafBtn.click(); };
+      extra.querySelectorAll('[data-ts-open-ayah]').forEach(btn => {
+        btn.onclick = () => {
+          const [sn, vk] = btn.dataset.tsOpenAyah.split('|');
+          closeTilawatStudio();
+          jumpToAyah(Number(sn), vk);
+        };
+      });
+      if (el('tsLoadAllTafsirsBtn')) {
+        el('tsLoadAllTafsirsBtn').onclick = async () => {
+          el('tsLoadAllTafsirsBtn').textContent = 'Downloading...';
+          for (const ed of missingTafsirs) {
+            try { await ChunkStore.loadEdition(ed.slug); } catch (err) {}
+          }
+          tafBtn.click();
+        };
+      }
       return;
     }
+
     const wordTd = e.target.closest('td.ts-word-cell');
     if (wordTd && T.mode === 'textscan') {
       e.stopImmediatePropagation();
@@ -5732,7 +5782,8 @@ function init() {
       const body = el('tOcrBody');
       if (!p || !body) return;
       const m = T.tsMeta || {};
-      const targetNorm = stripArabicDiacritics(pair[0] || '');
+      const targetStrict = normArMatch(pair[0] || '');
+      const targetLoose = normArLoose(pair[0] || '');
       let foundWord = null;
       let foundAyah = null;
       const sIds = [m.surah_start, m.surah_end, state.surah].filter(Boolean);
@@ -5741,21 +5792,41 @@ function init() {
           const sAyats = await loadSurahAyats(sId);
           for (const ay of sAyats) {
             for (const w of (ay.words || [])) {
-              if (stripArabicDiacritics(w.im || w.ut || w.ip || '') === targetNorm) {
-                foundWord = w;
-                foundAyah = ay;
-                break;
+              const cand = normArMatch(w.im || w.ut || w.ip || '');
+              if (cand && cand === targetStrict) {
+                foundWord = w; foundAyah = ay; break;
               }
             }
             if (foundWord) break;
+          }
+          if (!foundWord) {
+            for (const ay of sAyats) {
+              for (const w of (ay.words || [])) {
+                const candL = normArLoose(w.im || w.ut || w.ip || '');
+                if (candL && candL === targetLoose) {
+                  foundWord = w; foundAyah = ay; break;
+                }
+              }
+              if (foundWord) break;
+            }
           }
           if (foundWord) break;
         } catch (err) {}
       }
       if (t) t.textContent = foundWord ? `Word Analysis — ${foundWord.loc}` : `Word Meaning — Page ${T.scanPage}`;
+      const extraWbwCodes = ['bn', 'hi', 'id', 'tr', 'fa', 'ta', 'inh'];
+      const getWbwVal = (w, code) => {
+        if (!w) return '';
+        if (code === 'ur') return w.ur || (w.langs && w.langs.ur) || '';
+        if (code === 'en') return w.en || (w.langs && w.langs.en) || '';
+        const mem = ChunkStore.memCache.wbw && ChunkStore.memCache.wbw[code];
+        if (mem && mem.words && w.id) return mem.words[w.id - 1] || '';
+        return (w.langs && w.langs[code]) || '';
+      };
+      const missingWbw = extraWbwCodes.filter(lc => !(ChunkStore.memCache.wbw && ChunkStore.memCache.wbw[lc]));
       const langsHtml = foundWord
         ? Object.entries(WBW_LANG_NATIVE).map(([code, label]) => {
-            const val = (foundWord.langs && foundWord.langs[code]) || (code === 'ur' ? foundWord.ur : (code === 'en' ? foundWord.en : '')) || '';
+            const val = getWbwVal(foundWord, code);
             if (!val) return '';
             const isRtl = ['ur', 'fa'].includes(code);
             return `<div class="rounded-lg px-2.5 py-1.5 border flex items-center justify-between gap-2" style="border-color:var(--t-border);background:var(--t-bg);">
@@ -5777,10 +5848,18 @@ function init() {
         </div>` : ''}
         ${langsHtml ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${langsHtml}</div>` : `<p class="text-[11px] text-center" style="color:var(--t-text-2);">Verbatim Shah Rafi-ud-Deen Dehlavi (رحمۃ اللہ علیہ) word-by-word meaning.</p>`}
         <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+          ${foundWord && missingWbw.length ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsLoadAllWbwBtn">Load All 9 WBW Languages (${missingWbw.length})</button>` : ''}
           <button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordSearchBtn">Search Word</button>
           ${foundAyah ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordOpenAyahBtn">Open Ayah ${escapeHtml(foundAyah.verse_key)}</button>` : ''}
         </div>
       </div>`;
+      if (el('tsLoadAllWbwBtn')) el('tsLoadAllWbwBtn').onclick = async () => {
+        el('tsLoadAllWbwBtn').textContent = 'Downloading...';
+        for (const lc of missingWbw) {
+          try { await ChunkStore.loadWbw(lc); } catch (err) {}
+        }
+        wordTd.click();
+      };
       if (el('tsWordSearchBtn')) el('tsWordSearchBtn').onclick = () => { closeTilawatStudio(); switchTab('search'); el('searchInput').value = pair[0]; runSearch(); };
       if (el('tsWordOpenAyahBtn') && foundAyah) el('tsWordOpenAyahBtn').onclick = () => { closeTilawatStudio(); jumpToAyah(foundAyah.surah_number, foundAyah.verse_key); };
       p.classList.add('open');
