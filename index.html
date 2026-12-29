@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="./vendor/lucide.min.js"></script>
+<script src="./vendor/sql-wasm.js"></script>
 <style>
   :root, [data-theme="emerald"] {
     --bg: #F4F7F4;
@@ -842,7 +842,8 @@
               <p class="text-[11px] sm:text-xs" style="color:var(--text-2);">All 1,459 PDF pages • Swipe or use arrow keys to turn pages</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="btnAttachPages" class="btn-accent px-2.5 sm:px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Attach pages/ Folder</span></button>
+              <button id="btnAttachPages" class="btn-outline px-2.5 sm:px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Attach pages/ Folder</span></button>
+              <button id="btnMushafDownloadAll" class="btn-accent px-2.5 sm:px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5" title="Download all 1,459 Mushaf scans into offline cache"><i data-lucide="cloud-download" class="w-3.5 h-3.5"></i><span>Save All Offline</span></button>
               <button id="btnZoomOut" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Zoom Out" aria-label="Zoom Out"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
               <button id="btnZoomReset" class="btn-outline px-2 h-8 rounded-lg text-[11px] font-bold" title="Reset Zoom">100%</button>
               <button id="btnZoomIn" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Zoom In" aria-label="Zoom In"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
@@ -1064,10 +1065,21 @@
               <button id="btnPackPopular" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i>Popular Surahs (Yasin, Kahf, Rahman, Mulk)</button>
               <button id="btnPackSearch" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i>Full Search + 1,652 Roots</button>
               <button id="btnPackAllSurahs" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="package-check" class="w-3.5 h-3.5"></i>All 114 Surahs Core</button>
+              <button id="btnPackAllWebp" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="images" class="w-3.5 h-3.5"></i>All 1,459 Mushaf Scans (87.7 MB)</button>
+              <button id="btnPackEverything" class="btn-accent px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>Download Entire App Offline</button>
             </div>
-            <div id="chunkProgressWrap" class="hidden space-y-1">
-              <div class="flex justify-between text-[11px] font-bold"><span id="chunkProgressText">Loading...</span><span id="chunkProgressPct">0%</span></div>
-              <div class="h-2 rounded-full overflow-hidden" style="background:var(--border);"><div id="chunkProgressBar" class="h-full rounded-full transition-all" style="width:0%;background:var(--accent);"></div></div>
+            <div id="chunkProgressWrap" class="hidden space-y-1.5 rounded-xl p-3 border" style="background:var(--surface);border-color:var(--border);">
+              <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
+                <span id="chunkProgressText" class="truncate">Loading...</span>
+                <span id="chunkProgressPct" class="shrink-0 tabular-nums" style="color:var(--accent);">0%</span>
+              </div>
+              <div class="h-2 rounded-full overflow-hidden" style="background:var(--surface-3);"><div id="chunkProgressBar" class="h-full rounded-full transition-all duration-150" style="width:0%;background:var(--accent);"></div></div>
+              <div id="chunkProgressMeta" class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold tabular-nums" style="color:var(--text-2);">
+                <span id="chunkProgressCount">0 / 0</span>
+                <span id="chunkProgressSize"></span>
+                <span id="chunkProgressSpeed"></span>
+                <span id="chunkProgressEta">ETA --</span>
+              </div>
             </div>
           </div>
 
@@ -2746,7 +2758,18 @@ async function renderPdfPage(pg) {
   const img = el('pdfScanImg');
   const ph = el('pdfScanPlaceholder');
   const blobKey = findWebpKey(pg, fname);
-  const blobUrl = blobKey ? state.webpBlobs[blobKey] : '';
+  let blobUrl = blobKey ? state.webpBlobs[blobKey] : '';
+  if (!blobUrl && window.caches && window.location.protocol.startsWith('http')) {
+    try {
+      const wCache = await caches.open('faiq-webp-offline-v1');
+      const wHit = await wCache.match(`pages/${fname}`);
+      if (wHit) {
+        const b = await wHit.blob();
+        blobUrl = URL.createObjectURL(b);
+        state.webpBlobs[fname] = blobUrl;
+      }
+    } catch (e) {}
+  }
   if (blobUrl) {
     img.src = blobUrl;
     updateScanZoom();
@@ -2805,6 +2828,8 @@ async function runSearch() {
     return;
   }
 
+  const searchT0 = performance.now();
+  el('searchCountLabel').textContent = 'Searching...';
   const results = [];
   const ql = q.toLowerCase();
   const qNorm = stripArabicDiacritics(q);
@@ -2912,7 +2937,8 @@ async function runSearch() {
     }
   }
 
-  el('searchCountLabel').textContent = `${results.length} result${results.length === 1 ? '' : 's'}`;
+  const searchMs = Math.max(1, Math.round(performance.now() - searchT0));
+  el('searchCountLabel').textContent = `${results.length} result${results.length === 1 ? '' : 's'} (${searchMs} ms)`;
   if (!results.length) {
     out.innerHTML = `<div class="card p-6 text-center text-xs font-semibold" style="color:var(--text-2);">No matches found for "${escapeHtml(q)}".</div>`;
     return;
@@ -3185,10 +3211,26 @@ async function loadSqliteFile(file) {
     showToast('SQLite WASM runtime unavailable offline');
     return;
   }
-  prog.textContent = `Loading ${file.name} (${(file.size / 1048576).toFixed(1)} MB) into WebAssembly SQLite engine...`;
+  const totalMb = (file.size / 1048576).toFixed(1);
+  const sqT0 = performance.now();
+  prog.textContent = `Reading ${file.name} (0.0 / ${totalMb} MB)...`;
   try {
-    const SQL = await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
-    const buf = await file.arrayBuffer();
+    const buf = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onprogress = ev => {
+        if (!ev.lengthComputable) return;
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        const elapsed = (performance.now() - sqT0) / 1000;
+        const rate = elapsed > 0.2 ? ev.loaded / elapsed : 0;
+        const eta = rate > 0 ? Math.max(0, (ev.total - ev.loaded) / rate) : 0;
+        prog.textContent = `Reading ${file.name}: ${pct}% (${(ev.loaded / 1048576).toFixed(1)} / ${totalMb} MB • ${(rate / 1048576).toFixed(1)} MB/s • ETA ${fmtEta(eta)})`;
+      };
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('File read error'));
+      reader.readAsArrayBuffer(file);
+    });
+    prog.textContent = `Initializing WebAssembly SQLite engine (${totalMb} MB)...`;
+    const SQL = await initSqlJs({ locateFile: f => `./vendor/${f}` });
     if (state.db) { try { state.db.close(); } catch (e) {} }
     state.db = new SQL.Database(new Uint8Array(buf));
     state.dbEditions = dbQueryAll("SELECT edition_id, slug, language_code, language_name, author, region FROM editions WHERE scope='ayah' ORDER BY is_default DESC, region, language_name");
@@ -3304,30 +3346,181 @@ function renderPackManager() {
   }
 }
 
-async function runBulkChunkDownload(label, tasks) {
-  if (ChunkStore.mode === 'starter') {
+function fmtEta(sec) {
+  if (!isFinite(sec) || sec <= 0) return '0:00';
+  const s = Math.round(sec);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    return `${h}h ${String(m % 60).padStart(2, '0')}m`;
+  }
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function setProgressUi(text, pct, countText, sizeText, speedText, etaText) {
+  el('chunkProgressWrap').classList.remove('hidden');
+  el('chunkProgressText').textContent = text;
+  el('chunkProgressPct').textContent = pct;
+  const numPct = parseFloat(String(pct).replace('%', ''));
+  if (!isNaN(numPct)) el('chunkProgressBar').style.width = `${Math.max(0, Math.min(100, numPct))}%`;
+  if (el('chunkProgressCount')) el('chunkProgressCount').textContent = countText || '';
+  if (el('chunkProgressSize')) el('chunkProgressSize').textContent = sizeText || '';
+  if (el('chunkProgressSpeed')) el('chunkProgressSpeed').textContent = speedText || '';
+  if (el('chunkProgressEta')) el('chunkProgressEta').textContent = etaText || '';
+}
+
+async function runBulkChunkDownload(label, tasks, skipModeCheck) {
+  if (!skipModeCheck && ChunkStore.mode === 'starter') {
     showToast('Start local server (start_faiq_ul_bayan.py) or tap Connect data/ Folder first');
     return;
   }
   ChunkStore.bulkCancelled = false;
-  el('chunkProgressWrap').classList.remove('hidden');
   el('btnCancelBulk').classList.remove('hidden');
+  const startMs = performance.now();
   let done = 0;
   for (const t of tasks) {
     if (ChunkStore.bulkCancelled) break;
-    el('chunkProgressText').textContent = `${label}: ${t.name} (${done + 1}/${tasks.length})`;
-    const pct = Math.round(((done) / tasks.length) * 100);
-    el('chunkProgressPct').textContent = pct + '%';
-    el('chunkProgressBar').style.width = pct + '%';
+    const elapsed = (performance.now() - startMs) / 1000;
+    const rate = done > 0 && elapsed > 0.2 ? done / elapsed : 0;
+    const eta = rate > 0 ? (tasks.length - done) / rate : 0;
+    const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 100;
+    setProgressUi(
+      `${label}: ${t.name}`,
+      `${pct}%`,
+      `${done} / ${tasks.length} items`,
+      '',
+      rate > 0 ? `${rate.toFixed(1)} /s` : 'Starting...',
+      done > 0 ? `ETA ${fmtEta(eta)}` : 'ETA --'
+    );
     try { await t.fn(); } catch (e) {}
     done++;
   }
-  el('chunkProgressPct').textContent = ChunkStore.bulkCancelled ? 'Stopped' : '100%';
-  el('chunkProgressBar').style.width = ChunkStore.bulkCancelled ? el('chunkProgressBar').style.width : '100%';
-  el('chunkProgressText').textContent = ChunkStore.bulkCancelled ? `Cancelled after ${done} packs` : `${label} cached offline (${done} packs)`;
+  const stopped = ChunkStore.bulkCancelled;
+  setProgressUi(
+    stopped ? `Paused after ${done} of ${tasks.length}` : `${label} ready offline`,
+    stopped ? `${Math.round((done / Math.max(1, tasks.length)) * 100)}%` : '100%',
+    `${done} / ${tasks.length} items`,
+    '',
+    stopped ? 'Stopped' : 'Complete',
+    stopped ? 'Resumable' : 'ETA 0:00'
+  );
   el('btnCancelBulk').classList.add('hidden');
   renderPackManager();
-  showToast(ChunkStore.bulkCancelled ? 'Download paused' : `${label} ready offline!`);
+  showToast(stopped ? 'Download paused' : `${label} ready offline!`);
+}
+
+const WEBP_CACHE_NAME = 'faiq-webp-offline-v1';
+
+async function downloadAllWebpOffline() {
+  if (!window.caches || !window.location.protocol.startsWith('http')) {
+    showToast('Offline WebP download requires HTTP/HTTPS or the installed app. On file:// use Attach pages/ Folder.');
+    return;
+  }
+  ChunkStore.bulkCancelled = false;
+  el('btnCancelBulk').classList.remove('hidden');
+  setProgressUi('Loading Mushaf page index...', '0%', '0 / 1,459', '', 'Preparing...', 'ETA --');
+  let listData;
+  try {
+    const res = await fetch('data/pages_list.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    listData = await res.json();
+  } catch (err) {
+    setProgressUi(`Could not load page index: ${err.message}`, '0%', '', '', 'Error', 'ETA --');
+    el('btnCancelBulk').classList.add('hidden');
+    showToast('Could not load data/pages_list.json');
+    return;
+  }
+
+  const files = listData.files || [];
+  const totalCount = files.length;
+  const totalBytes = listData.total_bytes || files.reduce((a, b) => a + (b[1] || 0), 0);
+  const cache = await caches.open(WEBP_CACHE_NAME);
+
+  let doneCount = 0;
+  let doneBytes = 0;
+  let fetchedBytes = 0;
+  let failedCount = 0;
+  let cursor = 0;
+  const startMs = performance.now();
+  const updateUi = (activeName) => {
+    const elapsed = (performance.now() - startMs) / 1000;
+    const speed = elapsed > 0.25 ? fetchedBytes / elapsed : 0;
+    const remaining = Math.max(0, totalBytes - doneBytes);
+    const eta = speed > 1024 ? remaining / speed : 0;
+    const pct = totalBytes > 0 ? Math.min(100, (doneBytes / totalBytes) * 100) : (doneCount / Math.max(1, totalCount)) * 100;
+    setProgressUi(
+      `Saving Mushaf Scans: ${activeName}`,
+      `${Math.round(pct)}%`,
+      `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
+      `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
+      speed > 1024 ? `${(speed / 1048576).toFixed(2)} MB/s` : 'Checking cache...',
+      speed > 1024 ? `ETA ${fmtEta(eta)}` : 'ETA --'
+    );
+  };
+
+  const workers = Array.from({ length: 6 }, async () => {
+    while (!ChunkStore.bulkCancelled) {
+      const idx = cursor++;
+      if (idx >= totalCount) break;
+      const [name, sz] = files[idx];
+      const url = `pages/${name}`;
+      try {
+        const hit = await cache.match(url);
+        if (hit) {
+          doneCount++;
+          doneBytes += sz || 0;
+          if (doneCount % 25 === 0 || doneCount === totalCount) updateUi(name);
+          continue;
+        }
+        const resp = await fetch(url);
+        if (resp && resp.ok) {
+          await cache.put(url, resp.clone());
+          fetchedBytes += sz || 0;
+        } else {
+          failedCount++;
+        }
+      } catch (e) {
+        failedCount++;
+      }
+      doneCount++;
+      doneBytes += sz || 0;
+      if (doneCount % 4 === 0 || doneCount === totalCount) updateUi(name);
+    }
+  });
+
+  await Promise.all(workers);
+  const stopped = ChunkStore.bulkCancelled;
+  const pctFinal = totalCount ? Math.round((doneCount / totalCount) * 100) : 100;
+  setProgressUi(
+    stopped
+      ? `Paused (${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} cached)`
+      : (failedCount ? `Cached with ${failedCount} skipped` : 'All 1,459 Mushaf scans cached offline!'),
+    stopped ? `${pctFinal}%` : '100%',
+    `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
+    `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
+    stopped ? 'Stopped' : 'Offline Ready',
+    stopped ? 'Tap again to resume' : 'ETA 0:00'
+  );
+  if (el('webpCountPill')) {
+    el('webpCountPill').textContent = `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} WebP Cached`;
+  }
+  el('btnCancelBulk').classList.add('hidden');
+  showToast(stopped ? 'WebP download paused — progress saved' : 'All Mushaf scans saved for offline use!');
+}
+
+async function downloadEntireAppOffline() {
+  if (ChunkStore.mode !== 'starter') {
+    const tasks = [
+      { name: '6,236-Ayah Search Index', fn: () => ChunkStore.loadSearchCore() },
+      { name: '1,652 Arabic Roots Index', fn: () => ChunkStore.loadRootsIndex() }
+    ];
+    for (let s = 1; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
+    for (let j = 1; j <= 30; j++) tasks.push({ name: `Juz ${j} PDF OCR`, fn: () => ChunkStore.loadPdfJuz(j) });
+    await runBulkChunkDownload('Core Data + OCR', tasks, true);
+    if (ChunkStore.bulkCancelled) return;
+  }
+  await downloadAllWebpOffline();
 }
 
 // ===== IMMERSIVE FULL-SCREEN TILAWAT STUDIO ENGINE =====
@@ -4289,6 +4482,12 @@ el('btnPackAllSurahs').addEventListener('click', () => {
   const tasks = [];
   for (let s = 1; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
   runBulkChunkDownload('All 114 Surahs', tasks);
+});
+if (el('btnPackAllWebp')) el('btnPackAllWebp').addEventListener('click', () => downloadAllWebpOffline());
+if (el('btnPackEverything')) el('btnPackEverything').addEventListener('click', () => downloadEntireAppOffline());
+if (el('btnMushafDownloadAll')) el('btnMushafDownloadAll').addEventListener('click', () => {
+  switchTab('library');
+  downloadAllWebpOffline();
 });
 
 document.querySelectorAll('.pack-sub').forEach(b => b.addEventListener('click', () => {
