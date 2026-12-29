@@ -769,6 +769,13 @@
     grid-template-columns: 1fr;
     gap: 14px;
   }
+  #pdfScanImg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    margin: 0 auto;
+  }
   @media (min-width: 1024px) {
     #mushafScanPane { display: flex !important; }
     #mushafTextPane { display: block !important; }
@@ -780,7 +787,24 @@
     .mushaf-sticky-scan {
       position: sticky;
       top: 16px;
+      height: calc(100vh - 32px);
       max-height: calc(100vh - 32px);
+      overflow: auto;
+    }
+    .mushaf-sticky-scan.scan-fit {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .mushaf-sticky-scan.scan-fit #pdfScanImg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: center top;
+      border-radius: 10px;
     }
   }
   .search-input-pill {
@@ -1949,7 +1973,7 @@
 
         <div class="mushaf-split-grid">
           <div id="mushafScanPane" class="card p-3 flex flex-col items-center justify-start min-h-[320px] overflow-auto mushaf-sticky-scan">
-            <img id="pdfScanImg" alt="Scanned Faiq-ul-Bayan Page" class="hidden rounded-lg border cursor-zoom-in" style="border-color:var(--border);width:100%;height:auto;max-width:none;">
+            <img id="pdfScanImg" alt="Scanned Faiq-ul-Bayan Page" class="hidden rounded-lg border cursor-zoom-in" style="border-color:var(--border);">
             <div id="pdfScanPlaceholder" class="text-center p-6 space-y-2.5 my-auto">
               <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--accent-soft);color:var(--accent);"><i data-lucide="image" class="w-6 h-6"></i></div>
               <p class="text-sm font-bold">Scanned WebP Page Viewer</p>
@@ -4407,7 +4431,10 @@ function applyMushafPaneMode() {
 
 function updateScanZoom() {
   const img = el('pdfScanImg');
-  if (img) img.style.width = `${Math.round(state.pdfZoom * 100)}%`;
+  const pane = el('mushafScanPane');
+  const fit = Math.abs(state.pdfZoom - 1) <= 0.01;
+  if (pane) pane.classList.toggle('scan-fit', fit);
+  if (img) img.style.width = fit ? '' : `${Math.round(state.pdfZoom * 100)}%`;
   const zr = el('btnZoomReset');
   if (zr) zr.textContent = `${Math.round(state.pdfZoom * 100)}%`;
 }
