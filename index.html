@@ -440,7 +440,137 @@
     font-size: 12px;
   }
   [data-theme="night"] .ayah-badge { color: #34D399; }
+
+  /* ===== IMMERSIVE FULL-SCREEN TILAWAT STUDIO ===== */
+  #tilawatOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    --t-bg: #FCFBF7;
+    --t-surface: rgba(255, 255, 255, 0.92);
+    --t-card: #FFFFFF;
+    --t-border: #E5E0D3;
+    --t-text: #14221C;
+    --t-text-2: #4B5D54;
+    --t-accent: #065F46;
+    --t-accent-soft: #ECFDF5;
+    --t-gold: #B45309;
+    background: var(--t-bg);
+    color: var(--t-text);
+  }
+  #tilawatOverlay.open { display: flex; }
+  #tilawatOverlay[data-t-theme="oled"] {
+    --t-bg: #000000;
+    --t-surface: rgba(14, 17, 22, 0.92);
+    --t-card: #0D1117;
+    --t-border: #1F2937;
+    --t-text: #F3F4F6;
+    --t-text-2: #9CA3AF;
+    --t-accent: #34D399;
+    --t-accent-soft: rgba(52, 211, 153, 0.14);
+    --t-gold: #FBBF24;
+  }
+  #tilawatOverlay[data-t-theme="emerald"] {
+    --t-bg: #051612;
+    --t-surface: rgba(8, 30, 24, 0.93);
+    --t-card: #0A241D;
+    --t-border: #164437;
+    --t-text: #ECFDF5;
+    --t-text-2: #A7F3D0;
+    --t-accent: #10B981;
+    --t-accent-soft: rgba(16, 185, 129, 0.18);
+    --t-gold: #F59E0B;
+  }
+  #tilawatOverlay[data-t-theme="sepia"] {
+    --t-bg: #F3E8D2;
+    --t-surface: rgba(247, 238, 220, 0.94);
+    --t-card: #FAF3E3;
+    --t-border: #DCC9A3;
+    --t-text: #2B1F14;
+    --t-text-2: #6B533B;
+    --t-accent: #7C2D12;
+    --t-accent-soft: #FDE8D8;
+    --t-gold: #92400E;
+  }
+  .t-hud {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 82;
+  }
+  #tilawatOverlay.hud-hidden .t-hud-top { opacity: 0; pointer-events: none; transform: translateY(-100%); }
+  #tilawatOverlay.hud-hidden .t-hud-bottom { opacity: 0; pointer-events: none; transform: translateY(100%); }
+  .t-btn {
+    background: var(--t-card);
+    color: var(--t-text);
+    border: 1px solid var(--t-border);
+    font-weight: 600;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .t-btn:hover { border-color: var(--t-accent); color: var(--t-accent); }
+  .t-btn.active { background: var(--t-accent); color: #FFFFFF; border-color: var(--t-accent); }
+  #tilawatOverlay[data-t-theme="oled"] .t-btn.active { color: #051612; }
+  .t-stage {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    transition: filter 0.2s ease;
+  }
+  .t-flow-ayah {
+    display: inline;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 2px 4px;
+    transition: background-color 0.2s ease;
+  }
+  .t-flow-ayah:hover { background: var(--t-accent-soft); }
+  .t-flow-ayah.t-active {
+    background: var(--t-accent-soft);
+    box-shadow: 0 0 0 2px var(--t-accent);
+  }
+  .t-ayah-medallion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Amiri', serif;
+    font-size: 0.72em;
+    color: var(--t-gold);
+    margin: 0 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1px solid var(--t-border);
+    background: var(--t-card);
+    vertical-align: middle;
+  }
+  .t-blur-ar .t-ar-txt { filter: blur(9px); transition: filter 0.2s; }
+  .t-blur-ar .t-ar-txt:hover, .t-blur-ar .t-ar-txt.peeked { filter: none; }
+  .t-blur-tr .t-tr-txt { filter: blur(7px); transition: filter 0.2s; }
+  .t-blur-tr .t-tr-txt:hover, .t-blur-tr .t-tr-txt.peeked { filter: none; }
+  .chunk-tile {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chunk-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .chunk-tile.cached {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 </style>
+
 </head>
 <body>
 <div class="app-shell">
@@ -474,7 +604,8 @@
           <button id="themeParchment" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Warm Parchment Mushaf Theme" aria-label="Warm Parchment Theme"><i data-lucide="scroll-text" class="w-4 h-4"></i></button>
           <button id="themeSapphire" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Royal Sapphire Theme" aria-label="Royal Sapphire Theme"><i data-lucide="gem" class="w-4 h-4"></i></button>
           <button id="themeNight" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Night Tahajjud Dark Theme" aria-label="Night Tahajjud Theme"><i data-lucide="moon" class="w-4 h-4"></i></button>
-          <button id="btnQuickLoadDb" class="btn-accent px-2 sm:px-3 h-8 sm:h-9 rounded-xl text-xs flex items-center gap-1.5" title="Load full 200MB SQLite DB" aria-label="Load SQLite Database"><i data-lucide="hard-drive-upload" class="w-4 h-4"></i><span class="hidden sm:inline">Load DB</span></button>
+          <button id="btnOpenTilawat" class="btn-accent px-2 sm:px-3 h-8 sm:h-9 rounded-xl text-xs flex items-center gap-1.5" title="Immersive Full-Screen Tilawat Studio" aria-label="Open Full-Screen Tilawat"><i data-lucide="maximize-2" class="w-4 h-4"></i><span class="hidden sm:inline">Tilawat</span></button>
+          <button id="btnQuickLoadDb" class="btn-outline px-2 sm:px-2.5 h-8 sm:h-9 rounded-xl text-xs flex items-center gap-1.5" title="Progressive Data Packs & Offline Cache" aria-label="Data Packs"><i data-lucide="layers" class="w-4 h-4"></i><span id="topPackCount" class="hidden md:inline">Packs</span></button>
         </div>
       </header>
 
@@ -522,6 +653,7 @@
               <button id="toggleTypoPanel" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="type" class="w-3.5 h-3.5"></i><span>Script &amp; Font</span></button>
               <button id="btnOpenSurahPdf" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>View PDF Scan</span></button>
               <button id="btnPlaySurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="play-circle" class="w-3.5 h-3.5" style="color:var(--accent);"></i><span>Listen</span></button>
+              <button id="btnReadTilawat" class="btn-accent px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Full-Screen Tilawat</span></button>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button id="btnPrevSurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5 whitespace-nowrap"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>Prev</button>
@@ -773,27 +905,27 @@
         <div class="card p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 class="text-base font-extrabold">Offline SQLite Database &amp; WebP Pack Engine</h2>
-              <p class="text-xs mt-0.5" style="color:var(--text-2);">Load your 200.71 MB SQLite database and cropped 1,459 WebP pages folder for 100% offline access to all 6,236 Ayat, 83,749 verbatim Shah Rafi-ud-Deen WBW cells, 62 multilingual editions, and FTS5 search.</p>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><i data-lucide="layers" class="w-4 h-4" style="color:var(--accent);"></i>Progressive Chunked Data Engine</h2>
+              <p class="text-xs mt-0.5" style="color:var(--text-2);">No 200 MB upload needed. Every Surah, Juz OCR pack, Translation Edition, and WBW Language loads automatically in tiny KB chunks on click and caches permanently in IndexedDB for instant offline reading.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <span id="libModePill" class="text-xs font-bold px-3 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);">Starter Mode</span>
-              <span id="webpCountPill" class="text-xs font-bold px-3 py-1 rounded-full border" style="background:var(--surface-3);border-color:var(--border);color:var(--text-2);">0 WebP Attached</span>
+              <span id="webpCountPill" class="text-xs font-bold px-3 py-1 rounded-full border" style="background:var(--surface-3);border-color:var(--border);color:var(--text-2);">Auto WebP</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div class="text-lg font-extrabold" style="color:var(--accent);">6,236</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Total Ayat</div>
+              <div id="statCachedSurahs" class="text-lg font-extrabold" style="color:var(--accent);">0 / 114</div>
+              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Surah Chunks Cached</div>
             </div>
             <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div class="text-lg font-extrabold" style="color:var(--accent);">83,749</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Verbatim PDF WBW</div>
+              <div id="statCachedEditions" class="text-lg font-extrabold" style="color:var(--accent);">0 / 62</div>
+              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Editions Cached</div>
             </div>
             <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div class="text-lg font-extrabold" style="color:var(--accent);">71</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Multilingual Editions</div>
+              <div id="statCachedOcr" class="text-lg font-extrabold" style="color:var(--accent);">0 / 30</div>
+              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Juz PDF OCR Cached</div>
             </div>
             <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
               <div id="libStreakStat" class="text-lg font-extrabold" style="color:var(--accent);">1 Day</div>
@@ -801,19 +933,64 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2.5">
-            <label class="btn-accent px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
-              <i data-lucide="database" class="w-4 h-4"></i>
-              <span>Load faiq_ul_bayan_quran_complete.sqlite</span>
-              <input id="sqliteFileInput" type="file" accept=".sqlite,.db,.sqlite3" class="hidden">
-            </label>
-            <label class="btn-outline px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
-              <i data-lucide="folder-open" class="w-4 h-4"></i>
-              <span>Attach pages/ WebP Folder (1,459 images)</span>
-              <input id="webpFolderInput" type="file" webkitdirectory directory multiple class="hidden">
-            </label>
+          <!-- Source Connection & Quick Presets -->
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="btnAutoDetectChunks" class="btn-accent px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Auto-Detect Chunks</button>
+            <button id="btnConnectDataDir" class="btn-outline px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5" title="Link local data/ folder if opened via file://"><i data-lucide="folder-sync" class="w-3.5 h-3.5"></i>Connect data/ Folder</button>
+            <input id="dataDirFallbackInput" type="file" webkitdirectory directory multiple class="hidden">
+            <button id="btnClearChunkCache" class="btn-outline px-3 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Clear Cache (<span id="statCacheSize">0 MB</span>)</button>
           </div>
-          <div id="dbLoadProgress" class="hidden text-xs font-semibold px-3 py-2 rounded-xl" style="background:var(--gold-soft);color:var(--gold);"></div>
+
+          <!-- Smart 1-Click Bulk Download Presets -->
+          <div class="rounded-xl p-3.5 border space-y-2.5" style="background:var(--surface-3);border-color:var(--border);">
+            <div class="text-xs font-extrabold flex items-center justify-between">
+              <span>One-Click Offline Packs (Selective Gradual Loading)</span>
+              <button id="btnCancelBulk" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-lg border" style="border-color:var(--accent);color:var(--accent);">Cancel</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnPackJuzAmma" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>Juz Amma (78–114)</button>
+              <button id="btnPackPopular" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i>Popular Surahs (Yasin, Kahf, Rahman, Mulk)</button>
+              <button id="btnPackSearch" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i>Full Search + 1,652 Roots</button>
+              <button id="btnPackAllSurahs" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="package-check" class="w-3.5 h-3.5"></i>All 114 Surahs Core</button>
+            </div>
+            <div id="chunkProgressWrap" class="hidden space-y-1">
+              <div class="flex justify-between text-[11px] font-bold"><span id="chunkProgressText">Loading...</span><span id="chunkProgressPct">0%</span></div>
+              <div class="h-2 rounded-full overflow-hidden" style="background:var(--border);"><div id="chunkProgressBar" class="h-full rounded-full transition-all" style="width:0%;background:var(--accent);"></div></div>
+            </div>
+          </div>
+
+          <!-- Selective Pack Tabs: 30 Juzs | 62 Translations | 9 WBW Languages -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-1.5">
+                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs chip-active" data-psub="juzs">30 Juz Packs</button>
+                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="editions">62 Translations</button>
+                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="wbw">9 WBW Languages</button>
+              </div>
+              <input id="packFilterInput" type="search" placeholder="Filter editions..." class="hidden rounded-xl px-3 py-1 text-xs border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
+            </div>
+            <div id="packJuzGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div>
+            <div id="packEditionsList" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1"></div>
+            <div id="packWbwList" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Advanced / Optional Local WebP Folder & Legacy SQLite -->
+          <details class="rounded-xl border p-3" style="background:var(--surface-2);border-color:var(--border);">
+            <summary class="text-xs font-bold cursor-pointer select-none" style="color:var(--text-2);">Advanced: Local pages/ WebP Folder (file://) &amp; Legacy SQLite Fallback</summary>
+            <div class="flex flex-wrap gap-2.5 mt-3">
+              <label class="btn-outline px-3.5 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
+                <i data-lucide="folder-open" class="w-4 h-4"></i>
+                <span>Attach pages/ WebP Folder (1,459 images)</span>
+                <input id="webpFolderInput" type="file" webkitdirectory directory multiple class="hidden">
+              </label>
+              <label class="btn-outline px-3.5 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
+                <i data-lucide="database" class="w-4 h-4"></i>
+                <span>Optional: Load Legacy SQLite File</span>
+                <input id="sqliteFileInput" type="file" accept=".sqlite,.db,.sqlite3" class="hidden">
+              </label>
+            </div>
+            <div id="dbLoadProgress" class="hidden mt-2 text-xs font-semibold px-3 py-2 rounded-xl" style="background:var(--gold-soft);color:var(--gold);"></div>
+          </details>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -981,6 +1158,164 @@
   </div>
   <div class="flex-1 overflow-auto flex items-start justify-center p-3">
     <img id="lightboxImg" alt="Full-Screen Mushaf Scan" class="max-w-full h-auto rounded-lg shadow-2xl">
+  </div>
+</div>
+
+<!-- ===== IMMERSIVE FULL-SCREEN TILAWAT STUDIO ===== -->
+<div id="tilawatOverlay" data-t-theme="ivory" role="dialog" aria-modal="true" aria-label="Immersive Tilawat Studio">
+  <!-- Top Floating Glass HUD -->
+  <div class="t-hud t-hud-top border-b px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="tCloseBtn" class="t-btn w-9 h-9 rounded-xl flex items-center justify-center shrink-0" title="Exit Tilawat (Esc)" aria-label="Exit Tilawat"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <select id="tSurahSelect" aria-label="Tilawat Surah" class="rounded-lg px-2 py-1 text-xs sm:text-sm font-extrabold border max-w-[170px] sm:max-w-[240px]" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-text);"></select>
+          <span id="tMetaPill" class="hidden md:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:var(--t-accent-soft);color:var(--t-accent);">Juz 1</span>
+        </div>
+        <div class="flex items-center gap-2 text-[10px] font-semibold mt-0.5" style="color:var(--t-text-2);">
+          <span id="tSessionTimer">00:00</span>
+          <span>•</span>
+          <span id="tReadCount">0 Ayat</span>
+          <span id="tSleepBadge" class="hidden px-1.5 py-0.2 rounded-full font-bold" style="background:var(--t-accent-soft);color:var(--t-accent);"></span>
+          <span id="tWakeBadge" class="hidden" title="Screen Wake Lock Active">☀ Awake</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center 4 Tilawat Modes -->
+    <div class="hidden lg:flex items-center gap-1 p-1 rounded-xl border" style="background:var(--t-bg);border-color:var(--t-border);">
+      <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0 active" data-tmode="flow">Mushaf Flow</button>
+      <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="focus">Focus Cinema</button>
+      <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="scan">Mushaf Scan</button>
+      <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="teleprompter">Teleprompter</button>
+    </div>
+
+    <!-- Right Quick Actions -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button id="tBookmarkBtn" class="t-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Bookmark Active Ayah" aria-label="Bookmark"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
+      <button id="tSettingsBtn" class="t-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Tilawat Display, Ambiance & Sleep Timer" aria-label="Tilawat Settings"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
+      <button id="tFullscreenBtn" class="t-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Toggle True Fullscreen (F)" aria-label="Fullscreen"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+    </div>
+  </div>
+
+  <!-- Mobile 4-Mode Strip (Visible < lg) -->
+  <div class="t-hud t-hud-top lg:hidden border-b px-2.5 py-1.5 flex items-center justify-center gap-1 shrink-0">
+    <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px] active" data-tmode="flow">Flow</button>
+    <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="focus">Focus</button>
+    <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="scan">Scan</button>
+    <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="teleprompter">Scroll</button>
+  </div>
+
+  <!-- Collapsible Tilawat Settings Drawer -->
+  <div id="tSettingsDrawer" class="hidden t-hud border-b px-4 py-3 space-y-3 shrink-0 max-h-[55vh] overflow-y-auto">
+    <div class="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      <!-- Ambiance Theme -->
+      <div class="space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-[10px]" style="color:var(--t-text-2);">Ambiance Theme</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button class="t-theme-btn t-btn py-1.5 rounded-lg text-[11px] active" data-ttheme="ivory">Ivory</button>
+          <button class="t-theme-btn t-btn py-1.5 rounded-lg text-[11px]" data-ttheme="oled">OLED Dark</button>
+          <button class="t-theme-btn t-btn py-1.5 rounded-lg text-[11px]" data-ttheme="emerald">Madinah</button>
+          <button class="t-theme-btn t-btn py-1.5 rounded-lg text-[11px]" data-ttheme="sepia">Sepia</button>
+        </div>
+      </div>
+
+      <!-- Typography & Brightness -->
+      <div class="space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-[10px]" style="color:var(--t-text-2);">Typography &amp; Dimmer</div>
+        <label class="flex items-center justify-between gap-2"><span>Size</span><input id="tFontSlider" type="range" min="24" max="62" value="36" class="w-28 accent-emerald-600"><span id="tFontVal" class="font-bold w-8 text-right">36</span></label>
+        <label class="flex items-center justify-between gap-2"><span>Line</span><input id="tLineSlider" type="range" min="1.8" max="3.0" step="0.1" value="2.4" class="w-28 accent-emerald-600"><span id="tLineVal" class="font-bold w-8 text-right">2.4</span></label>
+        <label class="flex items-center justify-between gap-2"><span>Bright</span><input id="tBrightSlider" type="range" min="55" max="100" value="100" class="w-28 accent-emerald-600"><span id="tBrightVal" class="font-bold w-8 text-right">100%</span></label>
+      </div>
+
+      <!-- Script, Translation & Hifz -->
+      <div class="space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-[10px]" style="color:var(--t-text-2);">Script &amp; Overlays</div>
+        <div class="flex gap-1">
+          <button class="t-script-btn t-btn flex-1 py-1 rounded-lg text-[11px] active" data-tscript="indopak">Indo-Pak</button>
+          <button class="t-script-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tscript="uthmani">Uthmani</button>
+          <button class="t-script-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tscript="imlaei">Imlaei</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button id="tToggleUrdu" class="t-btn px-2 py-1 rounded-lg text-[11px] active">Urdu</button>
+          <button id="tToggleEng" class="t-btn px-2 py-1 rounded-lg text-[11px]">English</button>
+          <button id="tToggleWbw" class="t-btn px-2 py-1 rounded-lg text-[11px]">WBW</button>
+          <button id="tToggleHifz" class="t-btn px-2 py-1 rounded-lg text-[11px]">Hifz: Off</button>
+        </div>
+      </div>
+
+      <!-- Loop, Speed & Sleep Timer -->
+      <div class="space-y-1.5">
+        <div class="font-bold uppercase tracking-wider text-[10px]" style="color:var(--t-text-2);">Recitation &amp; Sleep Timer</div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px]">Sleep:</span>
+          <select id="tSleepSelect" class="flex-1 rounded-lg px-2 py-1 text-[11px] font-bold border" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-text);">
+            <option value="0">Off</option>
+            <option value="15">15 Minutes</option>
+            <option value="30">30 Minutes</option>
+            <option value="45">45 Minutes</option>
+            <option value="60">60 Minutes</option>
+            <option value="-1">End of Surah</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px]">Loop:</span>
+          <input id="tLoopFrom" type="number" min="1" value="1" class="w-12 rounded-lg px-1.5 py-1 text-center text-[11px] font-bold border" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-text);" title="Loop Start Ayah">
+          <span>–</span>
+          <input id="tLoopTo" type="number" min="1" value="7" class="w-12 rounded-lg px-1.5 py-1 text-center text-[11px] font-bold border" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-text);" title="Loop End Ayah">
+          <button id="tLoopToggle" class="t-btn px-2 py-1 rounded-lg text-[11px]">Off</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reading Stage (Tap center to toggle distraction-free HUD) -->
+  <div id="tStage" class="t-stage px-4 sm:px-8 py-6">
+    <div id="tStageInner" class="max-w-4xl mx-auto pb-16"></div>
+  </div>
+
+  <!-- Floating HUD Restore Pill (when HUD is hidden) -->
+  <button id="tRestoreHudBtn" class="hidden fixed bottom-4 right-4 z-[85] t-btn px-3 py-2 rounded-full text-xs shadow-lg flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Show Controls</button>
+
+  <!-- Bottom Floating Glass Audio & Navigation HUD -->
+  <div class="t-hud t-hud-bottom border-t px-3 py-2 sm:px-5 sm:py-2.5 shrink-0 space-y-1.5">
+    <!-- Surah Progress Bar -->
+    <div class="max-w-4xl mx-auto flex items-center gap-2 text-[10px] font-bold" style="color:var(--t-text-2);">
+      <span id="tAyahLabel" class="shrink-0">Ayah 1:1</span>
+      <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background:var(--t-border);"><div id="tProgressBar" class="h-full rounded-full transition-all" style="width:14%;background:var(--t-accent);"></div></div>
+      <button id="tHideHudBtn" class="t-btn px-2 py-0.5 rounded-md text-[10px]" title="Distraction-Free Mode (H)">Hide HUD</button>
+    </div>
+
+    <!-- Controls Row -->
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <button id="tPrevSurahBtn" class="t-btn px-2 py-1.5 rounded-xl text-[11px]" title="Previous Surah">« Surah</button>
+        <button id="tPrevAyahBtn" class="t-btn w-9 h-9 rounded-full flex items-center justify-center" title="Previous Ayah" aria-label="Previous Ayah"><i data-lucide="skip-back" class="w-4 h-4"></i></button>
+        <button id="tPlayBtn" class="t-btn active w-10 h-10 rounded-full flex items-center justify-center shadow" title="Play / Pause Tilawat (Space)" aria-label="Play or Pause"><i data-lucide="play" class="w-4 h-4"></i></button>
+        <button id="tNextAyahBtn" class="t-btn w-9 h-9 rounded-full flex items-center justify-center" title="Next Ayah" aria-label="Next Ayah"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+        <button id="tNextSurahBtn" class="t-btn px-2 py-1.5 rounded-xl text-[11px]" title="Next Surah">Surah »</button>
+      </div>
+
+      <!-- Teleprompter Speed Bar (shown in teleprompter mode) -->
+      <div id="tScrollControls" class="hidden items-center gap-2 text-xs">
+        <button id="tScrollPlayBtn" class="t-btn active px-3 py-1.5 rounded-xl text-xs flex items-center gap-1"><i data-lucide="play" class="w-3.5 h-3.5"></i>Auto-Scroll</button>
+        <input id="tScrollSpeed" type="range" min="0.3" max="3.0" step="0.1" value="1.0" class="w-24 accent-emerald-600" title="Auto-Scroll Speed">
+        <span id="tScrollSpeedVal" class="font-bold text-[11px] w-8">1.0x</span>
+      </div>
+
+      <!-- Audio Qari + Repeat + Speed -->
+      <div class="flex items-center gap-1.5">
+        <select id="tReciterSelect" aria-label="Tilawat Reciter" class="rounded-xl px-2 py-1.5 text-[11px] font-bold border max-w-[140px]" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-text);">
+          <option value="ar.alafasy">Mishary Alafasy</option>
+          <option value="ar.abdulbasitmurattal">Abdul Basit</option>
+          <option value="ar.husary">Al-Husary</option>
+          <option value="ar.minshawi">Al-Minshawi</option>
+          <option value="ar.abdurrahmaansudais">As-Sudais</option>
+        </select>
+        <button id="tRepeatBtn" class="t-btn px-2 py-1.5 rounded-xl text-[11px]" title="Repeat Ayah">1x</button>
+        <button id="tSpeedBtn" class="t-btn px-2 py-1.5 rounded-xl text-[11px]" title="Playback Speed">1.0x</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1217,6 +1552,387 @@ function switchTab(tab) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+
+// ===== PROGRESSIVE CHUNKED DATA ENGINE (IndexedDB + Auto HTTP + Folder Handle) =====
+const ChunkStore = {
+  db: null,
+  manifest: null,
+  mode: 'starter', // 'http' | 'folder' | 'starter'
+  dirHandle: null,
+  folderMap: {},   // fallback for webkitdirectory: relative path -> File
+  memCache: { surahs: {}, editions: {}, wbw: {}, pdf_ocr: {}, searchCore: null, rootsIndex: null },
+  cachedKeys: new Set(),
+  cachedBytes: 0,
+  bulkCancelled: false,
+
+  async openIDB() {
+    if (this.db) return this.db;
+    return new Promise(resolve => {
+      try {
+        const req = indexedDB.open('FaiqUlBayanChunksV2', 1);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('chunks')) d.createObjectStore('chunks');
+        };
+        req.onsuccess = e => { this.db = e.target.result; resolve(this.db); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async idbGet(key) {
+    const d = await this.openIDB();
+    if (!d) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = d.transaction('chunks', 'readonly');
+        const req = tx.objectStore('chunks').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async idbPut(key, value) {
+    const d = await this.openIDB();
+    this.cachedKeys.add(key);
+    if (!d) return;
+    return new Promise(resolve => {
+      try {
+        const tx = d.transaction('chunks', 'readwrite');
+        tx.objectStore('chunks').put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async refreshCachedKeys() {
+    const d = await this.openIDB();
+    if (!d) return;
+    return new Promise(resolve => {
+      try {
+        const tx = d.transaction('chunks', 'readonly');
+        const req = tx.objectStore('chunks').getAllKeys();
+        req.onsuccess = () => {
+          this.cachedKeys = new Set(req.result || []);
+          this.recalcCachedBytes();
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch (e) { resolve(); }
+    });
+  },
+
+  recalcCachedBytes() {
+    let total = 0;
+    if (this.manifest && this.manifest.chunks) {
+      const c = this.manifest.chunks;
+      this.cachedKeys.forEach(k => {
+        if (k.startsWith('surah:')) total += (c.surahs[k.slice(6)]?.bytes || 0);
+        else if (k.startsWith('edition:')) total += (c.editions[k.slice(8)]?.bytes || 0);
+        else if (k.startsWith('wbw:')) total += (c.wbw[k.slice(4)]?.bytes || 0);
+        else if (k.startsWith('pdf_ocr:')) total += (c.pdf_ocr[k.slice(8)]?.bytes || 0);
+        else if (k === 'search:core') total += (c.search?.core?.bytes || 0);
+        else if (k === 'search:roots') total += (c.search?.roots?.bytes || 0);
+      });
+    }
+    this.cachedBytes = total;
+  },
+
+  async clearCache() {
+    const d = await this.openIDB();
+    this.memCache = { surahs: {}, editions: {}, wbw: {}, pdf_ocr: {}, searchCore: null, rootsIndex: null };
+    this.cachedKeys.clear();
+    this.cachedBytes = 0;
+    if (d) {
+      await new Promise(resolve => {
+        try {
+          const tx = d.transaction('chunks', 'readwrite');
+          tx.objectStore('chunks').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      });
+    }
+    updateChunkStatusUI();
+  },
+
+  async readRawJson(relPath) {
+    // 1. Folder Handle (File System Access API)
+    if (this.dirHandle) {
+      try {
+        const parts = relPath.split('/').filter(Boolean);
+        let h = this.dirHandle;
+        for (let i = 0; i < parts.length - 1; i++) {
+          h = await h.getDirectoryHandle(parts[i]);
+        }
+        const fh = await h.getFileHandle(parts[parts.length - 1]);
+        const file = await fh.getFile();
+        return JSON.parse(await file.text());
+      } catch (e) { /* fall through */ }
+    }
+    // 2. Fallback webkitdirectory map
+    if (this.folderMap[relPath]) {
+      return JSON.parse(await this.folderMap[relPath].text());
+    }
+    // 3. Static HTTP fetch (auto-load from data/)
+    if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('googleusercontent')) {
+      const res = await fetch(`data/${relPath}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+    return null;
+  },
+
+  async initAutoDetect() {
+    await this.refreshCachedKeys();
+    const cachedManifest = await this.idbGet('manifest');
+    if (cachedManifest) {
+      this.manifest = cachedManifest;
+      this.recalcCachedBytes();
+    }
+    try {
+      const mf = await this.readRawJson('manifest.json');
+      if (mf && mf.chunks) {
+        this.manifest = mf;
+        this.mode = this.dirHandle || Object.keys(this.folderMap).length ? 'folder' : 'http';
+        await this.idbPut('manifest', mf);
+        if (mf.editions) {
+          state.dbEditions = mf.editions.filter(e => e.scope === 'ayah');
+        }
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+        renderLangCheckboxes();
+        // Preload Surah 1 silently on first open
+        if (!this.cachedKeys.has('surah:1')) {
+          this.loadSurah(1).catch(() => {});
+        }
+        return true;
+      }
+    } catch (e) { /* offline / Canvas preview */ }
+    if (this.manifest && this.manifest.editions && !state.dbEditions) {
+      state.dbEditions = this.manifest.editions.filter(e => e.scope === 'ayah');
+    }
+    updateChunkStatusUI();
+    return false;
+  },
+
+  async connectFolder() {
+    if (window.showDirectoryPicker) {
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'read' });
+        // User may pick project root or data/ directly
+        try {
+          await handle.getFileHandle('manifest.json');
+          this.dirHandle = handle;
+        } catch (e) {
+          try {
+            this.dirHandle = await handle.getDirectoryHandle('data');
+          } catch (e2) {
+            showToast('Please select the data/ folder containing manifest.json');
+            return false;
+          }
+        }
+        this.mode = 'folder';
+        const ok = await this.initAutoDetect();
+        if (ok) {
+          showToast('data/ folder linked! All chunks now auto-load on click.');
+          renderReader();
+          renderLibraryTab();
+        }
+        return ok;
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Folder picker unavailable — using fallback picker');
+      }
+    }
+    el('dataDirFallbackInput').click();
+    return false;
+  },
+
+  async attachFallbackFolderFiles(fileList) {
+    let count = 0;
+    this.folderMap = {};
+    for (const f of fileList) {
+      const rp = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+      const idx = rp.indexOf('data/');
+      const rel = idx >= 0 ? rp.slice(idx + 5) : rp.split('/').slice(1).join('/');
+      if (rel) { this.folderMap[rel] = f; count++; }
+    }
+    if (this.folderMap['manifest.json']) {
+      this.mode = 'folder';
+      await this.initAutoDetect();
+      showToast(`Linked ${count} chunk files! Click any Surah or Edition to load instantly.`);
+      renderReader();
+      renderLibraryTab();
+    } else {
+      showToast('manifest.json not found in selected folder.');
+    }
+  },
+
+  async loadSurah(surahNum) {
+    surahNum = Number(surahNum);
+    const key = `surah:${surahNum}`;
+    if (this.memCache.surahs[surahNum]) return this.memCache.surahs[surahNum];
+    let data = await this.idbGet(key);
+    if (!data) {
+      const rel = `surahs/s${String(surahNum).padStart(3, '0')}.json`;
+      data = await this.readRawJson(rel);
+      if (data) {
+        await this.idbPut(key, data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.surahs[surahNum] = data;
+    return data;
+  },
+
+  async loadEdition(slug) {
+    const key = `edition:${slug}`;
+    if (this.memCache.editions[slug]) return this.memCache.editions[slug];
+    let data = await this.idbGet(key);
+    if (!data) {
+      data = await this.readRawJson(`editions/${slug}.json`);
+      if (data) {
+        await this.idbPut(key, data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.editions[slug] = data;
+    return data;
+  },
+
+  async loadWbw(langCode) {
+    if (langCode === 'ur' || langCode === 'en') return null;
+    const key = `wbw:${langCode}`;
+    if (this.memCache.wbw[langCode]) return this.memCache.wbw[langCode];
+    let data = await this.idbGet(key);
+    if (!data) {
+      data = await this.readRawJson(`wbw/${langCode}.json`);
+      if (data) {
+        await this.idbPut(key, data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.wbw[langCode] = data;
+    return data;
+  },
+
+  async loadPdfJuz(juzNum) {
+    juzNum = Number(juzNum) || 0;
+    const key = `pdf_ocr:${juzNum}`;
+    if (this.memCache.pdf_ocr[juzNum]) return this.memCache.pdf_ocr[juzNum];
+    let data = await this.idbGet(key);
+    if (!data) {
+      const rel = juzNum === 0 ? 'pdf_ocr/special_pages.json' : `pdf_ocr/juz_${String(juzNum).padStart(2, '0')}.json`;
+      data = await this.readRawJson(rel);
+      if (data) {
+        await this.idbPut(key, data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.pdf_ocr[juzNum] = data;
+    return data;
+  },
+
+  async loadSearchCore() {
+    if (this.memCache.searchCore) return this.memCache.searchCore;
+    let data = await this.idbGet('search:core');
+    if (!data) {
+      data = await this.readRawJson('search/search_core.json');
+      if (data) {
+        await this.idbPut('search:core', data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.searchCore = data;
+    return data;
+  },
+
+  async loadRootsIndex() {
+    if (this.memCache.rootsIndex) return this.memCache.rootsIndex;
+    let data = await this.idbGet('search:roots');
+    if (!data) {
+      data = await this.readRawJson('search/roots_index.json');
+      if (data) {
+        await this.idbPut('search:roots', data);
+        this.recalcCachedBytes();
+        updateChunkStatusUI();
+      }
+    }
+    if (data) this.memCache.rootsIndex = data;
+    return data;
+  },
+
+  getJuzForPdfPage(pg) {
+    if (this.manifest && Array.isArray(this.manifest.pdf_page_juz) && this.manifest.pdf_page_juz[pg] !== undefined) {
+      return this.manifest.pdf_page_juz[pg];
+    }
+    for (const j of STARTER_DATA.juzs) {
+      if (pg >= j.ps && pg <= j.pe) return j.n;
+    }
+    return 0;
+  },
+
+  async loadPdfPage(pg) {
+    const j = this.getJuzForPdfPage(pg);
+    const chunk = await this.loadPdfJuz(j);
+    if (!chunk || !chunk.pages || !chunk.pages[String(pg)]) return null;
+    const raw = chunk.pages[String(pg)];
+    return {
+      meta: {
+        pdf_page: raw.p, printed_page: raw.pp, page_type: raw.t,
+        juz_number: raw.j, manzil_number: raw.m,
+        surah_start: raw.s1, ayah_start: raw.a1, surah_end: raw.s2, ayah_end: raw.a2,
+        start_verse_key: raw.s1 ? `${raw.s1}:${raw.a1}` : '',
+        end_verse_key: raw.s2 ? `${raw.s2}:${raw.a2}` : '',
+        webp_filename: raw.img || `p${String(pg).padStart(4,'0')}.webp`
+      },
+      margins: raw.mg || [],
+      rows: (raw.rows || []).map(r => ({
+        row: r.n, banner: r.b || '', ar: r.ar || '', ur: r.ur || '', wbw: r.c || []
+      }))
+    };
+  }
+};
+
+function formatBytesShort(b) {
+  if (!b) return '0 KB';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+
+function updateChunkStatusUI() {
+  let sCount = 0, eCount = 0, oCount = 0;
+  ChunkStore.cachedKeys.forEach(k => {
+    if (k.startsWith('surah:')) sCount++;
+    else if (k.startsWith('edition:')) eCount++;
+    else if (k.startsWith('pdf_ocr:') && k !== 'pdf_ocr:0') oCount++;
+  });
+  if (el('statCachedSurahs')) el('statCachedSurahs').textContent = `${sCount} / 114`;
+  if (el('statCachedEditions')) el('statCachedEditions').textContent = `${eCount} / 62`;
+  if (el('statCachedOcr')) el('statCachedOcr').textContent = `${oCount} / 30`;
+  if (el('statCacheSize')) el('statCacheSize').textContent = formatBytesShort(ChunkStore.cachedBytes);
+  if (el('topPackCount')) el('topPackCount').textContent = sCount > 0 ? `${sCount}/114` : 'Packs';
+  if (!state.db) {
+    if (ChunkStore.mode === 'http' || ChunkStore.mode === 'folder') {
+      el('dbStatusBadge').textContent = ChunkStore.mode === 'http' ? `Auto-Chunks (${sCount}/114)` : `Folder Chunks (${sCount}/114)`;
+      el('dbStatusBadge').style.background = 'var(--accent-soft)';
+      el('dbStatusBadge').style.color = 'var(--accent)';
+      el('dbStatusBadge').style.borderColor = 'var(--accent)';
+      if (el('libModePill')) el('libModePill').textContent = ChunkStore.mode === 'http' ? 'Chunked Auto-Load Active' : 'Local data/ Folder Linked';
+    } else if (sCount > 0) {
+      el('dbStatusBadge').textContent = `Offline Cache (${sCount}/114)`;
+      if (el('libModePill')) el('libModePill').textContent = `IndexedDB Cache (${sCount} Surahs)`;
+    }
+  }
+}
+
 function getSurahMeta(n) {
   return STARTER_DATA.surahs.find(s => s.n === Number(n)) || STARTER_DATA.surahs[0];
 }
@@ -1286,6 +2002,57 @@ async function getSurahAyats(surahNum, onProgress) {
     });
     return ayats.map(a => ({ ...a, tr: trByAyah[a.ayah_id] || {}, words: wByAyah[a.ayah_id] || [], source: 'sqlite' }));
   }
+
+  // 2. Progressive Chunked Store (IndexedDB cache -> auto-fetch data/surahs/sXXX.json)
+  try {
+    const chunk = await ChunkStore.loadSurah(surahNum);
+    if (chunk && Array.isArray(chunk.ayats) && chunk.ayats.length) {
+      const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_fatehmuhammadja', 'alq_en.sahih'];
+      const edPacks = {};
+      for (const slug of activeSlugs) {
+        if (slug !== 'urd_fatehmuhammadja' && slug !== 'alq_en.sahih') {
+          try {
+            const ep = await ChunkStore.loadEdition(slug);
+            if (ep && ep.verses) edPacks[slug] = ep.verses;
+          } catch (e) {}
+        }
+      }
+      let extraWbw = null;
+      if (state.wbwLang && state.wbwLang !== 'ur' && state.wbwLang !== 'en') {
+        try { extraWbw = await ChunkStore.loadWbw(state.wbwLang); } catch (e) {}
+      }
+      return chunk.ayats.map(a => {
+        const tr = {
+          urd_fatehmuhammadja: a.ur || '',
+          'alq_en.sahih': a.en || ''
+        };
+        for (const slug of Object.keys(edPacks)) {
+          if (edPacks[slug][a.k]) tr[slug] = edPacks[slug][a.k];
+        }
+        const words = (a.w || []).map(w => {
+          const langs = { ur: w.ur || '', en: w.en || '' };
+          if (extraWbw && extraWbw.words && w.id >= 1) {
+            langs[state.wbwLang] = extraWbw.words[w.id - 1] || '';
+          }
+          return {
+            word_id: w.id, p: w.p, loc: `${a.k}:${w.p}`,
+            ip: w.ip, ut: w.ut, im: w.im,
+            tl: w.tr, ur: w.ur, en: w.en,
+            rt: w.rt, lm: w.lm, pos: w.ps,
+            langs
+          };
+        });
+        return {
+          ayah_id: a.id, verse_key: a.k, surah_number: a.s, ayah_number: a.a,
+          juz_number: a.j, manzil_number: a.m, hizb_number: a.h, ruku_number: a.rk,
+          sajdah_number: a.sj, pdf_page_start: a.p1, pdf_page_end: a.p2,
+          text_indopak: a.ip, text_uthmani: a.ut, text_imlaei: a.im,
+          urdu_jalandhari_default: a.ur, english_sahih: a.en, transliteration_en: a.tr,
+          tr, words, source: 'chunk'
+        };
+      });
+    }
+  } catch (e) { /* fall back to embedded starter or live API */ }
 
   const starter = STARTER_DATA.ayats.filter(a => a.surah_number === surahNum);
   const sm = getSurahMeta(surahNum);
@@ -1791,13 +2558,19 @@ function updateScanZoom() {
   if (zr) zr.textContent = `${Math.round(state.pdfZoom * 100)}%`;
 }
 
-function renderPdfPage(pg) {
+async function renderPdfPage(pg) {
   pg = Math.max(1, Math.min(1459, Number(pg) || 3));
   state.pdfPage = pg;
   saveLS('fb_pdf_page', pg);
   el('pdfPageInput').value = String(pg);
 
-  const pd = getPdfPageData(pg);
+  let pd = getPdfPageData(pg);
+  if ((!pd.rows || !pd.rows.length) && !pd.special && !state.db) {
+    try {
+      const chunkPd = await ChunkStore.loadPdfPage(pg);
+      if (chunkPd) pd = chunkPd;
+    } catch (e) {}
+  }
   const m = pd.meta || {};
   const fname = m.webp_filename || `p${String(pg).padStart(4, '0')}.webp`;
   el('pdfExpectedFilename').textContent = `pages/${fname}`;
@@ -1840,19 +2613,20 @@ function renderPdfPage(pg) {
     vBox.innerHTML = renderPdfRowsCardHtml(pg, pd);
   } else {
     vBox.innerHTML = `<div class="card p-5 text-center space-y-2">
-      <p class="text-sm font-bold">Load Local SQLite DB for Page ${pg} Verbatim Rows</p>
-      <p class="text-xs" style="color:var(--text-2);">All 8,585 verbatim rows and 83,749 Shah Rafi-ud-Deen word-by-word cells are stored in <strong>faiq_ul_bayan_quran_complete.sqlite</strong>. Embedded preview pages are p.3, 4, 5, 99, 100, 1448, 1449, plus all 12 special pages.</p>
-      <button class="btn-accent px-4 py-2 rounded-xl text-xs" onclick="switchTab('library')">Load Offline SQLite DB</button>
+      <p class="text-sm font-bold">Juz OCR Chunk Needed for Page ${pg}</p>
+      <p class="text-xs" style="color:var(--text-2);">Open via the local server (<strong>start_faiq_ul_bayan.py</strong>) or connect your <strong>data/</strong> folder once so each Juz OCR chunk (~215 KB) loads automatically on click.</p>
+      <button class="btn-accent px-4 py-2 rounded-xl text-xs" onclick="switchTab('library')">Open Progressive Data Manager</button>
     </div>`;
   }
   safeIcons();
 }
 
-function runSearch() {
+async function runSearch() {
   const q = (el('searchInput').value || '').trim();
   const out = el('searchResults');
   if (!q) {
-    el('searchCountLabel').textContent = state.db ? 'Full FTS5 SQLite Search Ready (6,236 Ayat & 83,749 WBW)' : 'Searching Starter Corpus & 114 Surahs';
+    const hasFull = state.db || ChunkStore.cachedKeys.has('search:core') || ChunkStore.mode !== 'starter';
+    el('searchCountLabel').textContent = hasFull ? 'Full 6,236-Ayah & 1,652-Root Instant Search Ready' : 'Searching Starter Corpus & 114 Surahs';
     out.innerHTML = `<div class="card p-5 text-center text-xs font-semibold space-y-2" style="color:var(--text-2);">
       <div>Try searching a word, Arabic root, Surah name, or exact verse reference:</div>
       <div class="flex flex-wrap justify-center gap-1.5">
@@ -1912,7 +2686,27 @@ function runSearch() {
       }
       rows.forEach(r => results.push({ type: 'Ayah', title: `Ayah ${r.verse_key}`, ar: pickAyahArabic(r), ur: r.urdu_jalandhari_default, en: r.english_sahih, surah: r.surah_number, ayah: r.ayah_number, vk: r.verse_key }));
     } else {
-      STARTER_DATA.ayats.forEach(a => {
+      let sc = null;
+      try { sc = await ChunkStore.loadSearchCore(); } catch (e) {}
+      if (sc && sc.length) {
+        let hits = 0;
+        for (let i = 0; i < sc.length && hits < 40; i++) {
+          const r = sc[i]; // [vk, s, a, j, p1, simple, ur, en]
+          if (stripArabicDiacritics(r[5] || '').includes(qNorm) || (r[6] || '').includes(q) || (r[7] || '').toLowerCase().includes(ql) || r[0] === q) {
+            results.push({ type: 'Ayah', title: `Ayah ${r[0]} (Juz ${r[3]} • p.${r[4]})`, ar: r[5], ur: r[6], en: r[7], surah: r[1], ayah: r[2], vk: r[0] });
+            hits++;
+          }
+        }
+        try {
+          const ri = await ChunkStore.loadRootsIndex();
+          if (ri && ri[qNorm]) {
+            ri[qNorm].slice(0, 20).forEach(x => {
+              const parts = String(x[0]).split(':');
+              results.push({ type: 'Arabic Root', title: `Root ${qNorm} — ${x[0]}`, ar: x[1], ur: x[2], en: `${x[3]}${x[4] ? ' (Lemma: ' + x[4] + ')' : ''}`, surah: Number(parts[0]), ayah: Number(parts[1]), vk: x[0] });
+            });
+          }
+        } catch (e) {}
+      } else STARTER_DATA.ayats.forEach(a => {
         const hay = `${a.verse_key} ${stripArabicDiacritics(a.text_imlaei || a.text_indopak)} ${a.urdu_jalandhari_default} ${a.english_sahih} ${a.transliteration_en} ${Object.values(a.tr || {}).join(' ')}`.toLowerCase();
         if (hay.includes(ql) || hay.includes(qNorm.toLowerCase())) {
           results.push({ type: 'Ayah', title: `Ayah ${a.verse_key}`, ar: pickAyahArabic(a), ur: a.urdu_jalandhari_default, en: a.english_sahih, surah: a.surah_number, ayah: a.ayah_number, vk: a.verse_key });
@@ -2274,6 +3068,441 @@ function syncScriptBtns() {
   document.querySelectorAll('.script-btn').forEach(x => x.classList.toggle('chip-active', x.dataset.script === state.script));
 }
 
+
+// ===== PROGRESSIVE PACK MANAGER UI & BULK LOADER =====
+let currentPackSub = 'juzs';
+
+function renderPackManager() {
+  updateChunkStatusUI();
+  const mf = ChunkStore.manifest;
+
+  // 1. 30 Juz Grid
+  const jGrid = el('packJuzGrid');
+  if (jGrid) {
+    jGrid.innerHTML = STARTER_DATA.juzs.map(j => {
+      const ocrCached = ChunkStore.cachedKeys.has(`pdf_ocr:${j.n}`);
+      const sz = mf && mf.chunks && mf.chunks.pdf_ocr[String(j.n)] ? formatBytesShort(mf.chunks.pdf_ocr[String(j.n)].bytes) : '~215 KB';
+      return `<button class="chunk-tile ${ocrCached ? 'cached' : ''}" data-load-juz="${j.n}" title="Load Juz ${j.n} Surahs + PDF OCR">
+        <div class="text-xs font-extrabold">Juz ${j.n}</div>
+        <div class="text-[10px] font-semibold mt-0.5">${ocrCached ? 'Cached ✓' : sz}</div>
+      </button>`;
+    }).join('');
+  }
+
+  // 2. 62 Translation Editions
+  const eList = el('packEditionsList');
+  if (eList) {
+    const q = (el('packFilterInput')?.value || '').trim().toLowerCase();
+    const eds = (mf && mf.chunks && mf.chunks.editions)
+      ? Object.entries(mf.chunks.editions).map(([slug, info]) => ({ slug, ...info }))
+      : STARTER_DATA.editions_meta.map(e => ({ slug: e.slug, language_name: e.language_name, author: e.author, bytes: 0 }));
+    const filtered = q ? eds.filter(e => (e.language_name || '').toLowerCase().includes(q) || (e.author || '').toLowerCase().includes(q) || e.slug.toLowerCase().includes(q)) : eds;
+    eList.innerHTML = filtered.map(e => {
+      const isDefault = e.slug === 'urd_fatehmuhammadja' || e.slug === 'alq_en.sahih';
+      const cached = isDefault || ChunkStore.cachedKeys.has(`edition:${e.slug}`);
+      return `<div class="rounded-xl p-2.5 border flex items-center justify-between gap-2" style="background:var(--surface-2);border-color:${cached ? 'var(--accent)' : 'var(--border)'};">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold truncate">${escapeHtml(e.language_name || e.slug)}</div>
+          <div class="text-[10px] truncate" style="color:var(--text-2);">${escapeHtml(e.author || e.slug)} • ${isDefault ? 'Built-in' : formatBytesShort(e.bytes)}</div>
+        </div>
+        <button class="${cached ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-ed="${escapeHtml(e.slug)}">${cached ? 'Loaded ✓' : 'Load'}</button>
+      </div>`;
+    }).join('');
+  }
+
+  // 3. 9 WBW Language Packs
+  const wList = el('packWbwList');
+  if (wList) {
+    const wbws = (mf && mf.chunks && mf.chunks.wbw)
+      ? Object.entries(mf.chunks.wbw).map(([lc, info]) => ({ lc, ...info }))
+      : [
+          { lc: 'ur', language_name: 'Urdu (Shah Rafi-ud-Deen)', built_in: true, bytes: 0 },
+          { lc: 'en', language_name: 'English WBW', built_in: true, bytes: 0 },
+          { lc: 'bn', language_name: 'Bengali WBW', bytes: 1800000 },
+          { lc: 'hi', language_name: 'Hindi WBW', bytes: 1800000 },
+          { lc: 'id', language_name: 'Indonesian WBW', bytes: 1500000 },
+          { lc: 'tr', language_name: 'Turkish WBW', bytes: 1500000 },
+          { lc: 'fa', language_name: 'Persian WBW', bytes: 1600000 },
+          { lc: 'ta', language_name: 'Tamil WBW', bytes: 2100000 },
+          { lc: 'inh', language_name: 'Ingush WBW', bytes: 1900000 }
+        ];
+    wList.innerHTML = wbws.map(w => {
+      const cached = w.built_in || ChunkStore.cachedKeys.has(`wbw:${w.lc}`);
+      return `<div class="rounded-xl p-2.5 border flex items-center justify-between gap-2" style="background:var(--surface-2);border-color:${cached ? 'var(--accent)' : 'var(--border)'};">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold truncate">${escapeHtml(w.language_name || w.lc.toUpperCase())}</div>
+          <div class="text-[10px]" style="color:var(--text-2);">${w.built_in ? 'Built into every Surah chunk' : formatBytesShort(w.bytes)}</div>
+        </div>
+        <button class="${cached ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-wbw="${escapeHtml(w.lc)}">${cached ? 'Ready ✓' : 'Load'}</button>
+      </div>`;
+    }).join('');
+  }
+}
+
+async function runBulkChunkDownload(label, tasks) {
+  if (ChunkStore.mode === 'starter') {
+    showToast('Start local server (start_faiq_ul_bayan.py) or tap Connect data/ Folder first');
+    return;
+  }
+  ChunkStore.bulkCancelled = false;
+  el('chunkProgressWrap').classList.remove('hidden');
+  el('btnCancelBulk').classList.remove('hidden');
+  let done = 0;
+  for (const t of tasks) {
+    if (ChunkStore.bulkCancelled) break;
+    el('chunkProgressText').textContent = `${label}: ${t.name} (${done + 1}/${tasks.length})`;
+    const pct = Math.round(((done) / tasks.length) * 100);
+    el('chunkProgressPct').textContent = pct + '%';
+    el('chunkProgressBar').style.width = pct + '%';
+    try { await t.fn(); } catch (e) {}
+    done++;
+  }
+  el('chunkProgressPct').textContent = ChunkStore.bulkCancelled ? 'Stopped' : '100%';
+  el('chunkProgressBar').style.width = ChunkStore.bulkCancelled ? el('chunkProgressBar').style.width : '100%';
+  el('chunkProgressText').textContent = ChunkStore.bulkCancelled ? `Cancelled after ${done} packs` : `${label} cached offline (${done} packs)`;
+  el('btnCancelBulk').classList.add('hidden');
+  renderPackManager();
+  showToast(ChunkStore.bulkCancelled ? 'Download paused' : `${label} ready offline!`);
+}
+
+// ===== IMMERSIVE FULL-SCREEN TILAWAT STUDIO ENGINE =====
+const T = {
+  open: false,
+  mode: loadLS('fb_t_mode', 'flow'), // flow | focus | scan | teleprompter
+  theme: loadLS('fb_t_theme', 'ivory'), // ivory | oled | emerald | sepia
+  fontSize: loadLS('fb_t_font', 36),
+  lineHeight: loadLS('fb_t_line', 2.4),
+  brightness: loadLS('fb_t_bright', 100),
+  showUrdu: loadLS('fb_t_urdu', true),
+  showEng: loadLS('fb_t_eng', false),
+  showWbw: loadLS('fb_t_wbw', false),
+  hifzMode: 0, // 0=off, 1=hide Arabic, 2=hide translation
+  hudHidden: false,
+  activeIdx: 0,
+  ayats: [],
+  scanPage: 3,
+  scanZoom: 1,
+  // Auto-scroll
+  scrolling: false,
+  scrollSpeed: 1.0,
+  scrollRaf: null,
+  // Loop & Sleep
+  loopEnabled: false,
+  loopFrom: 1,
+  loopTo: 7,
+  sleepEndTs: 0,
+  sleepEndOfSurah: false,
+  sleepInterval: null,
+  // Session stats & Wake Lock
+  sessionSec: 0,
+  sessionInterval: null,
+  readSet: new Set(),
+  wakeLock: null,
+  touchStartX: 0
+};
+
+function toArabicDigits(n) {
+  return String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+}
+
+async function acquireWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      T.wakeLock = await navigator.wakeLock.request('screen');
+      if (el('tWakeBadge')) el('tWakeBadge').classList.remove('hidden');
+    } catch (e) {}
+  }
+}
+function releaseWakeLock() {
+  if (T.wakeLock) { try { T.wakeLock.release(); } catch (e) {} T.wakeLock = null; }
+  if (el('tWakeBadge')) el('tWakeBadge').classList.add('hidden');
+}
+
+async function openTilawatStudio(surahNum = null, ayahNum = null) {
+  if (surahNum) state.surah = Number(surahNum);
+  T.open = true;
+  el('tilawatOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // Populate Tilawat Surah selector once
+  if (!el('tSurahSelect').options.length) {
+    el('tSurahSelect').innerHTML = STARTER_DATA.surahs.map(s => `<option value="${s.n}">${s.n}. ${s.en} — ${s.ar}</option>`).join('');
+  }
+  el('tSurahSelect').value = String(state.surah);
+  applyTilawatTheme(T.theme);
+  syncTilawatSettingsUI();
+
+  // Start session timer
+  if (T.sessionInterval) clearInterval(T.sessionInterval);
+  T.sessionInterval = setInterval(() => {
+    T.sessionSec++;
+    const mm = String(Math.floor(T.sessionSec / 60)).padStart(2, '0');
+    const ss = String(T.sessionSec % 60).padStart(2, '0');
+    if (el('tSessionTimer')) el('tSessionTimer').textContent = `${mm}:${ss}`;
+    if (T.sleepEndTs && Date.now() >= T.sleepEndTs) {
+      T.sleepEndTs = 0;
+      const qa = el('quranAudio'); if (qa) qa.pause();
+      stopTilawatScroll();
+      if (el('tSleepBadge')) el('tSleepBadge').classList.add('hidden');
+      if (el('tSleepSelect')) el('tSleepSelect').value = '0';
+      showToast('Tilawat Sleep Timer completed');
+    } else if (T.sleepEndTs && el('tSleepBadge')) {
+      const rem = Math.max(0, Math.ceil((T.sleepEndTs - Date.now()) / 60000));
+      el('tSleepBadge').textContent = `Sleep ${rem}m`;
+      el('tSleepBadge').classList.remove('hidden');
+    }
+  }, 1000);
+  acquireWakeLock();
+
+  await loadTilawatSurah(state.surah, ayahNum);
+  safeIcons();
+}
+
+function closeTilawatStudio() {
+  T.open = false;
+  stopTilawatScroll();
+  if (T.sessionInterval) { clearInterval(T.sessionInterval); T.sessionInterval = null; }
+  releaseWakeLock();
+  if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+  el('tilawatOverlay').classList.remove('open', 'hud-hidden');
+  el('tRestoreHudBtn').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function applyTilawatTheme(th) {
+  T.theme = th;
+  saveLS('fb_t_theme', th);
+  el('tilawatOverlay').setAttribute('data-t-theme', th);
+  document.querySelectorAll('.t-theme-btn').forEach(b => b.classList.toggle('active', b.dataset.ttheme === th));
+}
+
+function syncTilawatSettingsUI() {
+  el('tFontSlider').value = String(T.fontSize);
+  el('tFontVal').textContent = String(T.fontSize);
+  el('tLineSlider').value = String(T.lineHeight);
+  el('tLineVal').textContent = String(T.lineHeight);
+  el('tBrightSlider').value = String(T.brightness);
+  el('tBrightVal').textContent = T.brightness + '%';
+  el('tStage').style.filter = `brightness(${T.brightness}%)`;
+  el('tToggleUrdu').classList.toggle('active', T.showUrdu);
+  el('tToggleEng').classList.toggle('active', T.showEng);
+  el('tToggleWbw').classList.toggle('active', T.showWbw);
+  el('tToggleHifz').textContent = T.hifzMode === 0 ? 'Hifz: Off' : (T.hifzMode === 1 ? 'Hifz: Hide Ar' : 'Hifz: Hide Tr');
+  el('tToggleHifz').classList.toggle('active', T.hifzMode > 0);
+  document.querySelectorAll('.t-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.tmode === T.mode));
+  document.querySelectorAll('.t-script-btn').forEach(b => b.classList.toggle('active', b.dataset.tscript === state.script));
+  const sc = el('tScrollControls');
+  if (T.mode === 'teleprompter') { sc.classList.remove('hidden'); sc.classList.add('flex'); }
+  else { sc.classList.add('hidden'); sc.classList.remove('flex'); stopTilawatScroll(); }
+  el('tReciterSelect').value = state.reciter;
+  el('tRepeatBtn').textContent = state.audioRepeatMode === 0 ? '∞' : (state.audioRepeatMode === 3 ? '3x' : '1x');
+  el('tRepeatBtn').classList.toggle('active', state.audioRepeatMode !== 1);
+  el('tSpeedBtn').textContent = `${state.audioSpeed}x`;
+}
+
+async function loadTilawatSurah(surahNum, targetAyahNum = null) {
+  state.surah = Number(surahNum);
+  saveLS('fb_surah', state.surah);
+  el('tSurahSelect').value = String(state.surah);
+  el('surahSelect').value = String(state.surah);
+  const sm = getSurahMeta(state.surah);
+  el('tMetaPill').textContent = `Juz ${sm.js} • ${sm.ac} Ayat • p.${sm.ps}`;
+  el('tStageInner').innerHTML = `<div class="py-20 text-center text-sm font-semibold" style="color:var(--t-text-2);">Loading Surah ${escapeHtml(sm.en)}...</div>`;
+
+  const ayats = await getSurahAyats(state.surah);
+  T.ayats = ayats || [];
+  window.__currentAyats = T.ayats;
+  T.scanPage = sm.ps || 3;
+  T.loopFrom = 1;
+  T.loopTo = T.ayats.length || sm.ac;
+  el('tLoopFrom').value = '1';
+  el('tLoopFrom').max = String(T.loopTo);
+  el('tLoopTo').value = String(T.loopTo);
+  el('tLoopTo').max = String(T.loopTo);
+
+  if (targetAyahNum) {
+    const idx = T.ayats.findIndex(a => a.ayah_number === Number(targetAyahNum));
+    T.activeIdx = idx >= 0 ? idx : 0;
+  } else {
+    T.activeIdx = 0;
+  }
+  renderTilawatStage();
+}
+
+function getTilawatAyahArabic(a) {
+  if (state.script === 'uthmani') return a.text_uthmani || a.text_indopak;
+  if (state.script === 'imlaei') return a.text_imlaei || a.text_indopak;
+  return a.text_indopak || a.text_uthmani;
+}
+
+async function renderTilawatStage() {
+  const sm = getSurahMeta(state.surah);
+  const inner = el('tStageInner');
+  const hifzCls = T.hifzMode === 1 ? 't-blur-ar' : (T.hifzMode === 2 ? 't-blur-tr' : '');
+  inner.className = `max-w-4xl mx-auto pb-16 ${hifzCls}`;
+
+  const cur = T.ayats[T.activeIdx];
+  if (cur) {
+    T.readSet.add(cur.verse_key);
+    el('tReadCount').textContent = `${T.readSet.size} Ayat`;
+    el('tAyahLabel').textContent = `Ayah ${cur.verse_key} (${T.activeIdx + 1}/${T.ayats.length})`;
+    el('tProgressBar').style.width = Math.round(((T.activeIdx + 1) / Math.max(1, T.ayats.length)) * 100) + '%';
+    const isBm = state.bookmarks.includes(cur.verse_key);
+    el('tBookmarkBtn').classList.toggle('active', isBm);
+    saveLS('fb_last_read', { surah: state.surah, vk: cur.verse_key, name: sm.en });
+  }
+
+  if (T.mode === 'scan') {
+    const pg = T.scanPage;
+    const fname = `p${String(pg).padStart(4, '0')}.webp`;
+    const blobUrl = state.webpBlobs[fname];
+    const src = blobUrl || (window.location.protocol.startsWith('http') && !window.location.hostname.includes('googleusercontent') ? `pages/${fname}` : '');
+    let pd = getPdfPageData(pg);
+    if ((!pd.rows || !pd.rows.length) && !state.db) {
+      try { const c = await ChunkStore.loadPdfPage(pg); if (c) pd = c; } catch (e) {}
+    }
+    const nightFilter = (T.theme === 'oled' || T.theme === 'emerald') ? 'invert(0.92) hue-rotate(180deg)' : (T.theme === 'sepia' ? 'sepia(0.35)' : 'none');
+    inner.innerHTML = `<div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3 border" style="background:var(--t-card);border-color:var(--t-border);">
+        <div class="flex items-center gap-1.5">
+          <button id="tScanPrev" class="t-btn px-3 py-1.5 rounded-xl text-xs">‹ Page</button>
+          <span class="text-xs font-extrabold px-2">PDF Page ${pg} / 1459</span>
+          <button id="tScanNext" class="t-btn px-3 py-1.5 rounded-xl text-xs">Page ›</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="tScanZoomOut" class="t-btn px-2.5 py-1 rounded-lg text-xs">−</button>
+          <span class="text-xs font-bold">${Math.round(T.scanZoom * 100)}%</span>
+          <button id="tScanZoomIn" class="t-btn px-2.5 py-1 rounded-lg text-xs">+</button>
+        </div>
+      </div>
+      <div class="rounded-2xl border overflow-auto p-2 flex justify-center" style="background:var(--t-card);border-color:var(--t-border);min-height:60vh;">
+        ${src ? `<img src="${src}" alt="Mushaf Page ${pg}" style="width:${Math.round(T.scanZoom*100)}%;max-width:none;height:auto;filter:${nightFilter};border-radius:10px;">`
+              : `<div class="py-16 text-center space-y-2"><div class="text-sm font-bold">Mushaf Image p${String(pg).padStart(4,'0')}.webp</div><p class="text-xs" style="color:var(--t-text-2);">Run via start_faiq_ul_bayan.py alongside your pages/ folder, or attach pages/ in Library.</p></div>`}
+      </div>
+      ${pd && pd.rows && pd.rows.length ? `<div class="rounded-2xl border p-4 space-y-3" style="background:var(--t-card);border-color:var(--t-border);">
+        <div class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--t-accent);">Verbatim Faiq-ul-Bayan OCR — Page ${pg}</div>
+        ${pd.rows.map(r => `<div class="border-b pb-2.5 last:border-0" style="border-color:var(--t-border);">
+          <div class="font-ar text-right text-xl leading-loose">${escapeHtml(r.ar)}</div>
+          <div class="font-ur text-right text-sm mt-1" style="color:var(--t-text-2);">${escapeHtml(r.ur)}</div>
+        </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+    el('tScanPrev')?.addEventListener('click', () => { if (T.scanPage > 1) { T.scanPage--; renderTilawatStage(); } });
+    el('tScanNext')?.addEventListener('click', () => { if (T.scanPage < 1459) { T.scanPage++; renderTilawatStage(); } });
+    el('tScanZoomIn')?.addEventListener('click', () => { T.scanZoom = Math.min(2.2, +(T.scanZoom + 0.2).toFixed(1)); renderTilawatStage(); });
+    el('tScanZoomOut')?.addEventListener('click', () => { T.scanZoom = Math.max(0.6, +(T.scanZoom - 0.2).toFixed(1)); renderTilawatStage(); });
+    return;
+  }
+
+  if (T.mode === 'focus') {
+    if (!cur) { inner.innerHTML = '<div class="py-20 text-center text-sm">No Ayat loaded.</div>'; return; }
+    const ur = cur.tr?.urd_fatehmuhammadja || cur.urdu_jalandhari_default || '';
+    const en = cur.tr?.['alq_en.sahih'] || cur.english_sahih || '';
+    inner.innerHTML = `<div class="min-h-[68vh] flex flex-col justify-center items-center text-center space-y-6 py-6">
+      <div class="text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full border" style="background:var(--t-accent-soft);color:var(--t-accent);border-color:var(--t-accent);">
+        Surah ${escapeHtml(sm.en)} • ${escapeHtml(sm.ar)} • Ayah ${cur.verse_key}
+      </div>
+      <div class="t-ar-txt font-ar leading-loose px-2" dir="rtl" style="font-size:${Math.min(64, T.fontSize + 6)}px;line-height:${T.lineHeight};">
+        ${escapeHtml(getTilawatAyahArabic(cur))} <span class="t-ayah-medallion">۝${toArabicDigits(cur.ayah_number)}</span>
+      </div>
+      ${T.showWbw && cur.words && cur.words.length ? `<div class="flex flex-wrap justify-center gap-2 max-w-3xl" dir="rtl">
+        ${cur.words.map(w => `<button class="rounded-xl px-2.5 py-1.5 border text-center cursor-pointer" style="background:var(--t-card);border-color:var(--t-border);" onclick="openWordSheet('${escapeHtml(cur.verse_key)}','${escapeHtml(w.loc)}')">
+          <div class="font-ar text-lg leading-snug">${escapeHtml(w.ip || w.ut)}</div>
+          <div class="t-tr-txt font-ur text-xs mt-0.5" style="color:var(--t-accent);">${escapeHtml((w.langs && w.langs[state.wbwLang]) || w.ur || w.en || '')}</div>
+        </button>`).join('')}
+      </div>` : ''}
+      ${T.showUrdu && ur ? `<div class="t-tr-txt font-ur text-lg sm:text-xl leading-loose max-w-2xl px-4 py-3 rounded-2xl border" dir="rtl" style="background:var(--t-card);border-color:var(--t-border);">${escapeHtml(ur)}</div>` : ''}
+      ${T.showEng && en ? `<div class="t-tr-txt text-sm sm:text-base leading-relaxed max-w-2xl" style="color:var(--t-text-2);">${escapeHtml(en)}</div>` : ''}
+      <div class="text-[11px] font-semibold" style="color:var(--t-text-2);">Swipe left/right or press Arrow keys to glide • Tap Play to listen</div>
+    </div>`;
+    return;
+  }
+
+  // Flow & Teleprompter Continuous Mushaf View
+  const bismillah = (sm.bis && state.surah !== 1 && state.surah !== 9)
+    ? `<div class="font-ar text-center text-2xl sm:text-3xl mb-6 py-2 rounded-2xl border" style="background:var(--t-card);border-color:var(--t-border);color:var(--t-gold);">بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ</div>`
+    : '';
+  const headerBanner = `<div class="rounded-2xl border p-4 mb-6 text-center" style="background:var(--t-card);border-color:var(--t-border);">
+    <div class="font-ar text-3xl sm:text-4xl font-bold" style="color:var(--t-accent);">${escapeHtml(sm.ar)}</div>
+    <div class="text-xs font-extrabold mt-1">${sm.n}. ${escapeHtml(sm.en)} — ${escapeHtml(sm.mean)} • ${sm.rev} • ${sm.ac} Ayat</div>
+  </div>${bismillah}`;
+
+  if (T.showUrdu || T.showEng || T.showWbw) {
+    // Serene Ayah-by-Ayah Stream with inline translations
+    inner.innerHTML = headerBanner + `<div class="space-y-4">` + T.ayats.map((a, idx) => {
+      const ur = a.tr?.urd_fatehmuhammadja || a.urdu_jalandhari_default || '';
+      const en = a.tr?.['alq_en.sahih'] || a.english_sahih || '';
+      const active = idx === T.activeIdx;
+      return `<div id="t-ayah-${idx}" data-tidx="${idx}" class="t-stream-card rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer" style="background:var(--t-card);border-color:${active ? 'var(--t-accent)' : 'var(--t-border)'};${active ? 'box-shadow:0 0 0 2px var(--t-accent);' : ''}">
+        <div class="t-ar-txt font-ar text-right" dir="rtl" style="font-size:${T.fontSize}px;line-height:${T.lineHeight};">
+          ${escapeHtml(getTilawatAyahArabic(a))} <span class="t-ayah-medallion">۝${toArabicDigits(a.ayah_number)}</span>
+        </div>
+        ${T.showWbw && a.words && a.words.length ? `<div class="flex flex-wrap gap-1.5 mt-3 pt-2.5 border-t" dir="rtl" style="border-color:var(--t-border);">
+          ${a.words.map(w => `<span class="px-2 py-1 rounded-lg border text-center" style="background:var(--t-bg);border-color:var(--t-border);" onclick="event.stopPropagation();openWordSheet('${escapeHtml(a.verse_key)}','${escapeHtml(w.loc)}')">
+            <span class="font-ar text-base block">${escapeHtml(w.ip || w.ut)}</span>
+            <span class="t-tr-txt font-ur text-[11px] block" style="color:var(--t-accent);">${escapeHtml((w.langs && w.langs[state.wbwLang]) || w.ur || w.en || '')}</span>
+          </span>`).join('')}
+        </div>` : ''}
+        ${T.showUrdu && ur ? `<div class="t-tr-txt font-ur text-right text-base sm:text-lg leading-loose mt-2.5 pt-2 border-t" dir="rtl" style="border-color:var(--t-border);color:var(--t-text-2);">${escapeHtml(ur)}</div>` : ''}
+        ${T.showEng && en ? `<div class="t-tr-txt text-xs sm:text-sm leading-relaxed mt-1.5" style="color:var(--t-text-2);">${escapeHtml(en)}</div>` : ''}
+      </div>`;
+    }).join('') + `</div>`;
+  } else {
+    // Authentic Pure Continuous Mushaf Calligraphy Flow!
+    inner.innerHTML = headerBanner + `<div class="rounded-3xl border p-5 sm:p-8 font-ar text-justify" dir="rtl" style="background:var(--t-card);border-color:var(--t-border);font-size:${T.fontSize}px;line-height:${T.lineHeight};">` +
+      T.ayats.map((a, idx) => `<span id="t-ayah-${idx}" data-tidx="${idx}" class="t-flow-ayah t-ar-txt ${idx === T.activeIdx ? 't-active' : ''}">${escapeHtml(getTilawatAyahArabic(a))}<span class="t-ayah-medallion">۝${toArabicDigits(a.ayah_number)}</span></span> `).join('') +
+      `</div>`;
+  }
+}
+
+function tilawatSelectAyah(idx, playAudio = false) {
+  if (!T.ayats.length) return;
+  T.activeIdx = Math.max(0, Math.min(T.ayats.length - 1, idx));
+  renderTilawatStage();
+  const node = el(`t-ayah-${T.activeIdx}`);
+  if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (playAudio && T.ayats[T.activeIdx]) {
+    playAyahAudio(T.ayats[T.activeIdx].ayah_id, T.ayats[T.activeIdx].verse_key);
+    syncTilawatPlayBtn(true);
+  }
+}
+
+function syncTilawatPlayBtn(playing) {
+  const b = el('tPlayBtn');
+  if (b) {
+    b.innerHTML = playing ? '<i data-lucide="pause" class="w-4 h-4"></i>' : '<i data-lucide="play" class="w-4 h-4"></i>';
+    safeIcons();
+  }
+}
+
+function startTilawatScroll() {
+  stopTilawatScroll();
+  T.scrolling = true;
+  const b = el('tScrollPlayBtn');
+  if (b) { b.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i>Pause Scroll'; safeIcons(); }
+  let last = performance.now();
+  function step(now) {
+    if (!T.scrolling || !T.open) return;
+    const dt = (now - last) / 1000;
+    last = now;
+    el('tStage').scrollTop += 38 * T.scrollSpeed * dt;
+    T.scrollRaf = requestAnimationFrame(step);
+  }
+  T.scrollRaf = requestAnimationFrame(step);
+}
+function stopTilawatScroll() {
+  T.scrolling = false;
+  if (T.scrollRaf) { cancelAnimationFrame(T.scrollRaf); T.scrollRaf = null; }
+  const b = el('tScrollPlayBtn');
+  if (b) { b.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i>Auto-Scroll'; safeIcons(); }
+}
+
+function toggleTilawatHud(forceState = null) {
+  T.hudHidden = forceState !== null ? forceState : !T.hudHidden;
+  el('tilawatOverlay').classList.toggle('hud-hidden', T.hudHidden);
+  el('tRestoreHudBtn').classList.toggle('hidden', !T.hudHidden);
+}
+
 function init() {
   updateReadingStreak();
   applyTypographyVars();
@@ -2497,6 +3726,13 @@ function init() {
     el('audioSeek').value = String(Math.round((audio.currentTime / audio.duration) * 100));
   });
   audio.addEventListener('ended', () => {
+    if (T.open && T.loopEnabled && T.ayats[T.activeIdx]) {
+      const curNum = T.ayats[T.activeIdx].ayah_number;
+      if (curNum >= T.loopTo) {
+        tilawatSelectAyah(Math.max(0, T.loopFrom - 1), true);
+        return;
+      }
+    }
     if (state.audioRepeatMode === 0) {
       audio.currentTime = 0; audio.play().catch(() => {}); return;
     }
@@ -2505,9 +3741,25 @@ function init() {
       audio.currentTime = 0; audio.play().catch(() => {}); return;
     }
     if (state.audioAutoNext) {
+      if (T.open && T.sleepEndOfSurah && T.activeIdx >= T.ayats.length - 1) {
+        T.sleepEndOfSurah = false;
+        syncTilawatPlayBtn(false);
+        showToast('Sleep Timer: Reached End of Surah');
+        return;
+      }
       stepAudioAyah(1);
+      if (T.open && state.audioVerseKey) {
+        const idx = T.ayats.findIndex(a => a.verse_key === state.audioVerseKey);
+        if (idx >= 0) {
+          T.activeIdx = idx;
+          renderTilawatStage();
+          const node = el(`t-ayah-${idx}`);
+          if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
     } else {
       el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
+      syncTilawatPlayBtn(false);
       safeIcons();
     }
   });
@@ -2734,6 +3986,280 @@ function init() {
       showToast('Backup imported successfully');
     }).catch(() => showToast('Invalid backup JSON'));
   });
+
+  ChunkStore.initAutoDetect().then(() => {
+    renderPackManager();
+    renderReader();
+  });
+  renderPackManager();
+
+// ===== CHUNK MANAGER & TILAWAT EVENT LISTENERS =====
+el('btnOpenTilawat').addEventListener('click', () => openTilawatStudio(state.surah));
+el('btnReadTilawat').addEventListener('click', () => openTilawatStudio(state.surah));
+el('btnAutoDetectChunks').addEventListener('click', async () => {
+  const ok = await ChunkStore.initAutoDetect();
+  renderPackManager();
+  showToast(ok ? 'Chunked data/ server connected! Auto-loading enabled.' : 'No HTTP data/ server detected — tap Connect data/ Folder or run start_faiq_ul_bayan.py');
+});
+el('btnConnectDataDir').addEventListener('click', () => ChunkStore.connectFolder());
+el('dataDirFallbackInput').addEventListener('change', e => { if (e.target.files.length) ChunkStore.attachFallbackFolderFiles(e.target.files); });
+el('btnClearChunkCache').addEventListener('click', () => {
+  el('confirmModalTitle').textContent = 'Clear Offline Chunk Cache?';
+  el('confirmModalBody').textContent = 'This removes downloaded Surah, Edition, and OCR chunks from IndexedDB. Your bookmarks, notes, Hifz progress, and Khatm tracker stay safe.';
+  el('confirmOkBtn').textContent = 'Clear Cache';
+  state.pendingConfirm = async () => { await ChunkStore.clearCache(); renderPackManager(); showToast('Offline chunk cache cleared'); };
+  openSheet('confirmSheet');
+});
+el('btnCancelBulk').addEventListener('click', () => { ChunkStore.bulkCancelled = true; });
+el('btnPackJuzAmma').addEventListener('click', () => {
+  const tasks = [];
+  for (let s = 78; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
+  tasks.push({ name: 'Juz 30 PDF OCR', fn: () => ChunkStore.loadPdfJuz(30) });
+  runBulkChunkDownload('Juz Amma', tasks);
+});
+el('btnPackPopular').addEventListener('click', () => {
+  const nums = [1, 18, 36, 55, 56, 67, 73, 78, 112, 113, 114];
+  runBulkChunkDownload('Popular Surahs', nums.map(s => ({ name: getSurahMeta(s).en, fn: () => ChunkStore.loadSurah(s) })));
+});
+el('btnPackSearch').addEventListener('click', () => {
+  runBulkChunkDownload('Search & Roots', [
+    { name: '6,236-Ayah Search Index', fn: () => ChunkStore.loadSearchCore() },
+    { name: '1,652 Arabic Roots Index', fn: () => ChunkStore.loadRootsIndex() }
+  ]);
+});
+el('btnPackAllSurahs').addEventListener('click', () => {
+  const tasks = [];
+  for (let s = 1; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
+  runBulkChunkDownload('All 114 Surahs', tasks);
+});
+
+document.querySelectorAll('.pack-sub').forEach(b => b.addEventListener('click', () => {
+  currentPackSub = b.dataset.psub;
+  document.querySelectorAll('.pack-sub').forEach(x => x.classList.toggle('chip-active', x.dataset.psub === currentPackSub));
+  el('packJuzGrid').classList.toggle('hidden', currentPackSub !== 'juzs');
+  el('packEditionsList').classList.toggle('hidden', currentPackSub !== 'editions');
+  el('packWbwList').classList.toggle('hidden', currentPackSub !== 'wbw');
+  el('packFilterInput').classList.toggle('hidden', currentPackSub !== 'editions');
+  renderPackManager();
+}));
+el('packFilterInput').addEventListener('input', renderPackManager);
+
+el('packJuzGrid').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-load-juz]');
+  if (!btn) return;
+  const jn = Number(btn.dataset.loadJuz);
+  const jm = STARTER_DATA.juzs.find(x => x.n === jn);
+  if (!jm) return;
+  const s1 = Number(jm.sv.split(':')[0]);
+  const s2 = Number(jm.ev.split(':')[0]);
+  const tasks = [];
+  for (let s = s1; s <= s2; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
+  tasks.push({ name: `Juz ${jn} PDF OCR`, fn: () => ChunkStore.loadPdfJuz(jn) });
+  await runBulkChunkDownload(`Juz ${jn}`, tasks);
+});
+
+el('packEditionsList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-load-ed]');
+  if (!btn) return;
+  const slug = btn.dataset.loadEd;
+  btn.textContent = 'Loading...';
+  try {
+    const res = await ChunkStore.loadEdition(slug);
+    if (res) {
+      if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_langs', state.activeLangs); }
+      showToast(`Edition ${res.language_name || slug} loaded & enabled!`);
+      renderPackManager();
+      renderLangCheckboxes();
+      renderReader();
+    } else {
+      showToast('Connect data/ folder or run start_faiq_ul_bayan.py to load offline edition packs');
+      btn.textContent = 'Load';
+    }
+  } catch (err) {
+    showToast('Could not load edition chunk');
+    btn.textContent = 'Load';
+  }
+});
+
+el('packWbwList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-load-wbw]');
+  if (!btn) return;
+  const lc = btn.dataset.loadWbw;
+  if (lc === 'ur' || lc === 'en') { state.wbwLang = lc; saveLS('fb_wbw_lang', lc); el('wbwLangSelect').value = lc; renderReader(); showToast(`Switched WBW to ${lc.toUpperCase()}`); return; }
+  btn.textContent = 'Loading...';
+  try {
+    const res = await ChunkStore.loadWbw(lc);
+    if (res) {
+      state.wbwLang = lc; saveLS('fb_wbw_lang', lc); el('wbwLangSelect').value = lc;
+      showToast(`WBW ${res.language_name || lc} cached & active!`);
+      renderPackManager();
+      renderReader();
+    } else {
+      showToast('Connect data/ folder or run start_faiq_ul_bayan.py to load WBW packs');
+      btn.textContent = 'Load';
+    }
+  } catch (err) {
+    showToast('Could not load WBW pack');
+    btn.textContent = 'Load';
+  }
+});
+
+// Tilawat Controls Listeners
+el('tCloseBtn').addEventListener('click', closeTilawatStudio);
+el('tSurahSelect').addEventListener('change', e => loadTilawatSurah(e.target.value));
+el('tSettingsBtn').addEventListener('click', () => el('tSettingsDrawer').classList.toggle('hidden'));
+el('tHideHudBtn').addEventListener('click', () => toggleTilawatHud(true));
+el('tRestoreHudBtn').addEventListener('click', () => toggleTilawatHud(false));
+el('tFullscreenBtn').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    el('tilawatOverlay').requestFullscreen?.().catch(() => showToast('Fullscreen blocked by browser frame'));
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+el('tBookmarkBtn').addEventListener('click', () => {
+  const cur = T.ayats[T.activeIdx];
+  if (!cur) return;
+  if (state.bookmarks.includes(cur.verse_key)) {
+    state.bookmarks = state.bookmarks.filter(x => x !== cur.verse_key);
+    showToast(`Removed bookmark ${cur.verse_key}`);
+  } else {
+    state.bookmarks.push(cur.verse_key);
+    showToast(`Bookmarked Ayah ${cur.verse_key}`);
+  }
+  saveLS('fb_bookmarks', state.bookmarks);
+  renderTilawatStage();
+  renderLibraryTab();
+});
+document.querySelectorAll('.t-mode-btn').forEach(b => b.addEventListener('click', () => {
+  T.mode = b.dataset.tmode;
+  saveLS('fb_t_mode', T.mode);
+  syncTilawatSettingsUI();
+  renderTilawatStage();
+}));
+document.querySelectorAll('.t-theme-btn').forEach(b => b.addEventListener('click', () => applyTilawatTheme(b.dataset.ttheme)));
+document.querySelectorAll('.t-script-btn').forEach(b => b.addEventListener('click', () => {
+  state.script = b.dataset.tscript;
+  saveLS('fb_script', state.script);
+  syncScriptBtns();
+  syncTilawatSettingsUI();
+  renderTilawatStage();
+}));
+el('tFontSlider').addEventListener('input', e => { T.fontSize = Number(e.target.value); saveLS('fb_t_font', T.fontSize); el('tFontVal').textContent = String(T.fontSize); renderTilawatStage(); });
+el('tLineSlider').addEventListener('input', e => { T.lineHeight = Number(e.target.value); saveLS('fb_t_line', T.lineHeight); el('tLineVal').textContent = String(T.lineHeight); renderTilawatStage(); });
+el('tBrightSlider').addEventListener('input', e => { T.brightness = Number(e.target.value); saveLS('fb_t_bright', T.brightness); el('tBrightVal').textContent = T.brightness + '%'; el('tStage').style.filter = `brightness(${T.brightness}%)`; });
+el('tToggleUrdu').addEventListener('click', () => { T.showUrdu = !T.showUrdu; saveLS('fb_t_urdu', T.showUrdu); syncTilawatSettingsUI(); renderTilawatStage(); });
+el('tToggleEng').addEventListener('click', () => { T.showEng = !T.showEng; saveLS('fb_t_eng', T.showEng); syncTilawatSettingsUI(); renderTilawatStage(); });
+el('tToggleWbw').addEventListener('click', () => { T.showWbw = !T.showWbw; saveLS('fb_t_wbw', T.showWbw); syncTilawatSettingsUI(); renderTilawatStage(); });
+el('tToggleHifz').addEventListener('click', () => { T.hifzMode = (T.hifzMode + 1) % 3; syncTilawatSettingsUI(); renderTilawatStage(); });
+el('tSleepSelect').addEventListener('change', e => {
+  const m = Number(e.target.value);
+  T.sleepEndOfSurah = (m === -1);
+  T.sleepEndTs = m > 0 ? Date.now() + m * 60000 : 0;
+  if (m === 0) el('tSleepBadge').classList.add('hidden');
+  else if (m === -1) { el('tSleepBadge').textContent = 'Sleep: End of Surah'; el('tSleepBadge').classList.remove('hidden'); }
+  else { el('tSleepBadge').textContent = `Sleep ${m}m`; el('tSleepBadge').classList.remove('hidden'); }
+});
+el('tLoopToggle').addEventListener('click', () => {
+  T.loopFrom = Math.max(1, Number(el('tLoopFrom').value) || 1);
+  T.loopTo = Math.max(T.loopFrom, Number(el('tLoopTo').value) || T.ayats.length);
+  T.loopEnabled = !T.loopEnabled;
+  el('tLoopToggle').textContent = T.loopEnabled ? 'Active' : 'Off';
+  el('tLoopToggle').classList.toggle('active', T.loopEnabled);
+  if (T.loopEnabled) showToast(`Looping Ayat ${T.loopFrom}–${T.loopTo}`);
+});
+el('tPrevAyahBtn').addEventListener('click', () => {
+  if (T.mode === 'scan') { if (T.scanPage > 1) { T.scanPage--; renderTilawatStage(); } return; }
+  tilawatSelectAyah(T.activeIdx - 1, !el('quranAudio').paused);
+});
+el('tNextAyahBtn').addEventListener('click', () => {
+  if (T.mode === 'scan') { if (T.scanPage < 1459) { T.scanPage++; renderTilawatStage(); } return; }
+  tilawatSelectAyah(T.activeIdx + 1, !el('quranAudio').paused);
+});
+el('tPrevSurahBtn').addEventListener('click', () => { if (state.surah > 1) loadTilawatSurah(state.surah - 1); });
+el('tNextSurahBtn').addEventListener('click', () => { if (state.surah < 114) loadTilawatSurah(state.surah + 1); });
+el('tPlayBtn').addEventListener('click', () => {
+  if (!T.ayats.length) return;
+  const qa = el('quranAudio');
+  const cur = T.ayats[T.activeIdx];
+  if (qa.src && !qa.paused) {
+    qa.pause();
+    syncTilawatPlayBtn(false);
+    el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
+    safeIcons();
+  } else if (qa.src && cur && state.audioVerseKey === cur.verse_key) {
+    qa.play().catch(() => {});
+    syncTilawatPlayBtn(true);
+    el('audioPlayPause').innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i>';
+    safeIcons();
+  } else {
+    tilawatSelectAyah(T.activeIdx, true);
+  }
+});
+el('tReciterSelect').addEventListener('change', e => {
+  state.reciter = e.target.value;
+  saveLS('fb_reciter', state.reciter);
+  if (el('audioReciter')) el('audioReciter').value = state.reciter;
+  if (!el('quranAudio').paused && T.ayats[T.activeIdx]) tilawatSelectAyah(T.activeIdx, true);
+});
+el('tRepeatBtn').addEventListener('click', () => {
+  const order = [1, 3, 0];
+  state.audioRepeatMode = order[(order.indexOf(state.audioRepeatMode) + 1) % order.length];
+  if (el('audioRepeatBtn')) {
+    el('audioRepeatBtn').textContent = state.audioRepeatMode === 0 ? '∞' : `${state.audioRepeatMode}x`;
+    el('audioRepeatBtn').classList.toggle('chip-active', state.audioRepeatMode !== 1);
+  }
+  syncTilawatSettingsUI();
+});
+el('tSpeedBtn').addEventListener('click', () => {
+  const speeds = [0.75, 1.0, 1.25, 1.5];
+  state.audioSpeed = speeds[(speeds.indexOf(state.audioSpeed) + 1) % speeds.length];
+  el('quranAudio').playbackRate = state.audioSpeed;
+  if (el('audioSpeedBtn')) el('audioSpeedBtn').textContent = `${state.audioSpeed}x`;
+  syncTilawatSettingsUI();
+});
+el('tScrollPlayBtn').addEventListener('click', () => T.scrolling ? stopTilawatScroll() : startTilawatScroll());
+el('tScrollSpeed').addEventListener('input', e => { T.scrollSpeed = Number(e.target.value); el('tScrollSpeedVal').textContent = T.scrollSpeed.toFixed(1) + 'x'; });
+
+// Click Ayah in Tilawat Stage + Touch Swipe
+el('tStage').addEventListener('click', e => {
+  const card = e.target.closest('[data-tidx]');
+  if (card) {
+    const idx = Number(card.dataset.tidx);
+    if (T.hifzMode > 0 && (e.target.classList.contains('t-ar-txt') || e.target.classList.contains('t-tr-txt'))) {
+      e.target.classList.toggle('peeked');
+      return;
+    }
+    tilawatSelectAyah(idx, false);
+  }
+});
+el('tStage').addEventListener('touchstart', e => { T.touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+el('tStage').addEventListener('touchend', e => {
+  if (T.mode !== 'focus' && T.mode !== 'scan') return;
+  const dx = e.changedTouches[0].screenX - T.touchStartX;
+  if (Math.abs(dx) > 55) {
+    if (T.mode === 'scan') {
+      T.scanPage = Math.max(1, Math.min(1459, T.scanPage + (dx < 0 ? 1 : -1)));
+      renderTilawatStage();
+    } else {
+      tilawatSelectAyah(T.activeIdx + (dx < 0 ? 1 : -1), !el('quranAudio').paused);
+    }
+  }
+}, { passive: true });
+
+// Keyboard shortcuts when Tilawat Studio is open
+document.addEventListener('keydown', e => {
+  if (!T.open) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'Escape') { closeTilawatStudio(); }
+  else if (e.key === ' ') { e.preventDefault(); el('tPlayBtn').click(); }
+  else if (e.key === 'ArrowRight') { el('tNextAyahBtn').click(); }
+  else if (e.key === 'ArrowLeft') { el('tPrevAyahBtn').click(); }
+  else if (e.key === 'f' || e.key === 'F') { el('tFullscreenBtn').click(); }
+  else if (e.key === 'h' || e.key === 'H') { toggleTilawatHud(); }
+  else if (e.key === '+' || e.key === '=') { T.fontSize = Math.min(62, T.fontSize + 2); syncTilawatSettingsUI(); renderTilawatStage(); }
+  else if (e.key === '-') { T.fontSize = Math.max(24, T.fontSize - 2); syncTilawatSettingsUI(); renderTilawatStage(); }
+});
 
   safeIcons();
   renderReader();
