@@ -702,7 +702,112 @@
     border-radius: 8px;
   }
   .t-scan-bar { display: none; }
-  #tilawatOverlay.t-scan-mode:not(.hud-hidden) .t-scan-bar { display: flex; }
+  #tilawatOverlay.t-scan-mode:not(.hud-hidden) .t-scan-bar,
+  #tilawatOverlay.t-textscan-mode:not(.hud-hidden) .t-scan-bar { display: flex; }
+  .t-textscan-sheet {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--t-card);
+    border: 2.5px solid var(--t-gold);
+    border-radius: 14px;
+    padding: 5px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+  }
+  .t-textscan-inner {
+    border: 1.5px solid var(--t-accent);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .t-textscan-hdr {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1.5px solid var(--t-gold);
+    background: var(--t-accent-soft);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .t-textscan-banner {
+    text-align: center;
+    padding: 8px 14px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--t-accent);
+    border-top: 1px solid var(--t-gold);
+    border-bottom: 1px solid var(--t-gold);
+    background: var(--t-accent-soft);
+  }
+  .t-textscan-row {
+    border-bottom: 1.5px solid var(--t-border);
+  }
+  .t-textscan-row:last-child { border-bottom: 0; }
+  .t-textscan-ar {
+    padding: 10px 14px 8px;
+    text-align: justify;
+    text-align-last: center;
+    direction: rtl;
+    font-weight: 700;
+    border-bottom: 1px dashed var(--t-border);
+  }
+  .t-textscan-wbw {
+    display: flex;
+    flex-wrap: wrap;
+    direction: rtl;
+    border-bottom: 1px solid var(--t-border);
+    background: var(--t-bg);
+  }
+  .t-textscan-cell {
+    flex: 1 1 78px;
+    min-width: 72px;
+    padding: 6px 6px 5px;
+    text-align: center;
+    border-left: 1px solid var(--t-border);
+    border-bottom: 1px solid var(--t-border);
+  }
+  .t-textscan-cell-ar {
+    font-weight: 700;
+    line-height: 1.7;
+  }
+  .t-textscan-cell-ur {
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--t-text-2);
+    margin-top: 2px;
+  }
+  .t-textscan-ur {
+    padding: 8px 14px;
+    text-align: center;
+    direction: rtl;
+    line-height: 1.95;
+    font-weight: 600;
+    background: var(--t-accent-soft);
+  }
+  .t-textscan-ftr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-top: 1.5px solid var(--t-gold);
+    background: var(--t-bg);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t-text-2);
+  }
+  @media (orientation: landscape) and (min-width: 768px) {
+    .t-textscan-sheet { max-width: 1180px; }
+    .t-textscan-cell { flex: 1 1 88px; }
+  }
+  @media (max-width: 520px) {
+    .t-textscan-hdr { padding: 8px 10px; font-size: 11px; }
+    .t-textscan-ar { padding: 8px 10px 6px; }
+    .t-textscan-cell { flex: 1 1 64px; min-width: 60px; padding: 5px 4px; }
+    .t-textscan-cell-ur { font-size: 11px; }
+    .t-textscan-ur { padding: 7px 10px; }
+  }
   #tOcrPanel {
     position: absolute;
     left: 50%;
@@ -1545,6 +1650,7 @@
       <div class="hidden lg:flex items-center gap-1 p-1 rounded-xl border" style="background:var(--t-bg);border-color:var(--t-border);">
         <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0 active" data-tmode="flow">Mushaf Flow</button>
         <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="focus">Focus Cinema</button>
+        <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="textscan">Scan (Text)</button>
         <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="scan">Mushaf Scan</button>
         <button class="t-mode-btn t-btn px-2.5 py-1 rounded-lg text-xs border-0" data-tmode="teleprompter">Teleprompter</button>
       </div>
@@ -1559,6 +1665,7 @@
     <div class="t-hud lg:hidden border-b px-2.5 py-1.5 flex items-center justify-center gap-1">
       <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px] active" data-tmode="flow">Flow</button>
       <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="focus">Focus</button>
+      <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="textscan">Text Scan</button>
       <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="scan">Scan</button>
       <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="teleprompter">Scroll</button>
     </div>
@@ -4155,7 +4262,7 @@ function closeTilawatStudio() {
   if (T.sessionInterval) { clearInterval(T.sessionInterval); T.sessionInterval = null; }
   releaseWakeLock();
   exitElementFullscreen(el('tilawatOverlay'));
-  el('tilawatOverlay').classList.remove('open', 'hud-hidden', 't-scan-mode');
+  el('tilawatOverlay').classList.remove('open', 'hud-hidden', 't-scan-mode', 't-textscan-mode');
   T.hudHidden = false;
   cancelHudAutoHide();
   toggleTilawatOcr(false);
@@ -4231,8 +4338,11 @@ async function renderTilawatStage() {
   const sm = getSurahMeta(state.surah);
   const inner = el('tStageInner');
   const hifzCls = T.hifzMode === 1 ? 't-blur-ar' : (T.hifzMode === 2 ? 't-blur-tr' : '');
-  inner.className = T.mode === 'scan' ? 'w-full h-full' : `max-w-4xl mx-auto pb-16 ${hifzCls}`;
+  inner.className = T.mode === 'scan'
+    ? 'w-full h-full'
+    : (T.mode === 'textscan' ? `w-full mx-auto pb-16 px-1 sm:px-2 ${hifzCls}` : `max-w-4xl mx-auto pb-16 ${hifzCls}`);
   el('tilawatOverlay').classList.toggle('t-scan-mode', T.mode === 'scan');
+  el('tilawatOverlay').classList.toggle('t-textscan-mode', T.mode === 'textscan');
 
   const cur = T.ayats[T.activeIdx];
   if (cur) {
@@ -4243,6 +4353,79 @@ async function renderTilawatStage() {
     const isBm = state.bookmarks.includes(cur.verse_key);
     el('tBookmarkBtn').classList.toggle('active', isBm);
     recordLastRead(state.surah, cur.ayah_number, cur.verse_key);
+  }
+
+  if (T.mode === 'textscan') {
+    const pg = T.scanPage;
+    let pd = getPdfPageData(pg);
+    if ((!pd.rows || !pd.rows.length) && !state.db) {
+      inner.innerHTML = `<div class="t-textscan-sheet"><div class="t-textscan-inner p-8 text-center text-xs font-semibold" style="color:var(--t-text-2);">Loading Mushaf Page ${pg}...</div></div>`;
+      try {
+        const c = await ChunkStore.loadPdfPage(pg);
+        if (c) pd = { ...pd, ...c, special: pd.special || c.special || null, rows: (c.rows && c.rows.length) ? c.rows : (pd.rows || []) };
+      } catch (e) {}
+    }
+    const m = pd.meta || {};
+    T.scanRows = pd.rows || [];
+    const arScale = Math.round(Math.max(18, Math.min(44, T.fontSize * T.scanZoom * 0.72)));
+    const wbwArScale = Math.round(Math.max(15, Math.min(34, arScale * 0.72)));
+    const urScale = Math.round(Math.max(13, Math.min(26, arScale * 0.58)));
+    const marginsHtml = (pd.margins && pd.margins.length)
+      ? `<div class="flex flex-wrap justify-center gap-1.5 px-3 py-1.5 border-b" style="border-color:var(--t-border);background:var(--t-bg);">${pd.margins.map(mg => `<span class="font-ur text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:var(--t-accent-soft);color:var(--t-gold);">${escapeHtml(mg)}</span>`).join('')}</div>`
+      : '';
+    let bodyHtml = '';
+    if (pd.special) {
+      bodyHtml = `<div class="p-6 sm:p-8 text-center space-y-3">
+        <div class="text-sm font-extrabold" style="color:var(--t-accent);">${escapeHtml(pd.special.title_english || pd.special.page_type || '')}</div>
+        <div class="font-ur text-xl font-bold" style="color:var(--t-gold);">${escapeHtml(pd.special.title_urdu || '')}</div>
+        <div class="font-ur whitespace-pre-wrap leading-loose text-base sm:text-lg" dir="rtl">${escapeHtml(pd.special.text || '')}</div>
+      </div>`;
+    } else if (pd.rows && pd.rows.length) {
+      bodyHtml = pd.rows.map(r => {
+        const wbwPairs = r.wbw || r.c || [];
+        const cells = wbwPairs.map(pair => `<div class="t-textscan-cell">
+          <div class="t-textscan-cell-ar font-ar t-ar-txt" style="font-size:${wbwArScale}px;">${escapeHtml(pair[0])}</div>
+          ${T.showWbw || T.showUrdu ? `<div class="t-textscan-cell-ur font-ur t-tr-txt">${escapeHtml(pair[1])}</div>` : ''}
+        </div>`).join('');
+        return `<div class="t-textscan-row">
+          ${r.banner ? `<div class="t-textscan-banner font-ar">${escapeHtml(r.banner)}</div>` : ''}
+          <div class="t-textscan-ar font-ar t-ar-txt" style="font-size:${arScale}px;line-height:${Math.max(1.85, T.lineHeight - 0.15)};">${escapeHtml(r.ar)}</div>
+          ${cells ? `<div class="t-textscan-wbw">${cells}</div>` : ''}
+          ${T.showUrdu && r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
+        </div>`;
+      }).join('');
+    } else {
+      bodyHtml = `<div class="p-8 text-center space-y-2">
+        <div class="text-sm font-bold">Text Data Not Cached Yet for Page ${pg}</div>
+        <p class="text-xs" style="color:var(--t-text-2);">Open Library and cache Juz PDF OCR packs (or attach your local data/ folder) for instant text-scan rendering.</p>
+      </div>`;
+    }
+    const juzText = m.juz_label_pdf || (m.juz_number ? `Juz ${m.juz_number}` : '');
+    const surahText = m.surah_label_pdf || (sm ? `${sm.ar} • ${sm.en}` : '');
+    const pageBadge = m.printed_page ? `صفحہ ${toArabicDigits(m.printed_page)} • p.${pg}` : `Page ${pg} / 1459`;
+    inner.innerHTML = `<div class="t-textscan-sheet">
+      <div class="t-textscan-inner">
+        <div class="t-textscan-hdr" dir="rtl">
+          <div class="text-right font-ur truncate" style="color:var(--t-accent);">${escapeHtml(juzText)}</div>
+          <div class="text-center font-ar text-sm sm:text-base" style="color:var(--t-gold);">${escapeHtml(surahText)}</div>
+          <div class="text-left font-ur" style="color:var(--t-text-2);">${escapeHtml(pageBadge)}</div>
+        </div>
+        ${marginsHtml}
+        ${bodyHtml}
+        <div class="t-textscan-ftr" dir="rtl">
+          <span>فائق البیان فی معانی کلمات القرآن</span>
+          <span>PDF ${pg} / 1459${m.start_verse_key ? ` • ${escapeHtml(m.start_verse_key)} – ${escapeHtml(m.end_verse_key || '')}` : ''}</span>
+          <span>${m.manzil_number ? `Manzil ${m.manzil_number}` : 'Text Scan'}</span>
+        </div>
+      </div>
+    </div>`;
+    el('tStage').scrollTop = 0;
+    const lbl = el('tScanLabel');
+    if (lbl) lbl.textContent = `Page ${pg} / 1459`;
+    const zv = el('tScanZoomVal');
+    if (zv) zv.textContent = Math.round(T.scanZoom * 100) + '%';
+    if (el('tOcrPanel')?.classList.contains('open')) renderTilawatOcrBody();
+    return;
   }
 
   if (T.mode === 'scan') {
@@ -4407,7 +4590,7 @@ function showTilawatHint(text) {
 }
 
 function goPrevTilawatPage() {
-  if (T.mode === 'scan') {
+  if (T.mode === 'scan' || T.mode === 'textscan') {
     if (T.scanPage > 1) {
       T.scanPage--;
       renderTilawatStage();
@@ -4421,7 +4604,7 @@ function goPrevTilawatPage() {
   } else showTilawatHint('Start of Surah');
 }
 function goNextTilawatPage() {
-  if (T.mode === 'scan') {
+  if (T.mode === 'scan' || T.mode === 'textscan') {
     if (T.scanPage < 1459) {
       T.scanPage++;
       renderTilawatStage();
@@ -4444,7 +4627,8 @@ function applyScanZoom() {
 }
 function stepScanZoom(delta) {
   T.scanZoom = Math.min(2.4, Math.max(0.6, +(T.scanZoom + delta).toFixed(2)));
-  applyScanZoom();
+  if (T.mode === 'textscan') renderTilawatStage();
+  else applyScanZoom();
   showTilawatHint(Math.round(T.scanZoom * 100) + '%');
 }
 function renderTilawatOcrBody() {
