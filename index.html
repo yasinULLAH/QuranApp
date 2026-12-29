@@ -703,7 +703,39 @@
   }
   .t-scan-bar { display: none; }
   #tilawatOverlay.t-scan-mode:not(.hud-hidden) .t-scan-bar,
-  #tilawatOverlay.t-textscan-mode:not(.hud-hidden) .t-scan-bar { display: flex; }
+  #tilawatOverlay.t-textscan-mode:not(.hud-hidden) .t-scan-bar { display: flex; flex-wrap: wrap; }
+  .t-ts-only { display: none; }
+  #tilawatOverlay.t-textscan-mode .t-ts-only { display: inline-flex; }
+  .t-textscan-row {
+    position: relative;
+    border-bottom: 1.25px solid var(--ts-rule);
+  }
+  .t-ts-row-actions {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    z-index: 2;
+    display: flex;
+    gap: 3px;
+  }
+  .t-ts-icon-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--ts-rule-soft);
+    background: var(--ts-paper);
+    color: var(--ts-ink);
+    opacity: 0.55;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0;
+  }
+  .t-ts-icon-btn:hover, .t-ts-icon-btn:active { opacity: 1; }
+  .t-textscan-wbw td.ts-word-cell { cursor: pointer; transition: background 0.12s ease; }
+  .t-textscan-wbw td.ts-word-cell:hover { background: var(--ts-tint); }
   .t-textscan-wrap {
     width: 100%;
     max-width: 820px;
@@ -1808,6 +1840,20 @@
       <span id="tScanZoomVal" class="text-[11px] font-bold w-9 text-center">100%</span>
       <button id="tScanZoomIn" class="t-btn w-7 h-7 rounded-lg flex items-center justify-center" title="Zoom In" aria-label="Zoom In"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
       <button id="tScanOcrBtn" class="t-btn px-2 py-1 rounded-lg text-[11px]" title="Toggle verbatim page OCR">OCR</button>
+      <span class="t-ts-only" style="width:1px;height:18px;background:var(--t-border);"></span>
+      <button id="tTsWbwBtn" class="t-btn t-ts-only px-2 py-1 rounded-lg text-[11px] active" title="Show/Hide Word-by-Word Tarjuma">WBW</button>
+      <button id="tTsParaBtn" class="t-btn t-ts-only px-2 py-1 rounded-lg text-[11px] active" title="Show/Hide Paragraph Tarjuma">Tarjuma</button>
+      <select id="tTsWbwLang" class="t-btn t-ts-only px-1.5 py-1 rounded-lg text-[11px] max-w-[118px]" title="Choose or download Word-by-Word language">
+        <option value="ur">WBW: Urdu (Faiq)</option>
+        <option value="en">WBW: English</option>
+        <option value="bn">WBW: Bengali</option>
+        <option value="hi">WBW: Hindi</option>
+        <option value="id">WBW: Indonesian</option>
+        <option value="tr">WBW: Turkish</option>
+        <option value="fa">WBW: Persian</option>
+        <option value="ta">WBW: Tamil</option>
+        <option value="inh">WBW: Ingush</option>
+      </select>
     </div>
   </div>
 
@@ -4245,6 +4291,8 @@ const T = {
   showUrdu: loadLS('fb_t_urdu', true),
   showEng: loadLS('fb_t_eng', false),
   showWbw: loadLS('fb_t_wbw', false),
+  tsShowWbw: loadLS('fb_ts_wbw', true),
+  tsShowPara: loadLS('fb_ts_para', true),
   hifzMode: 0,
   hudHidden: false,
   activeIdx: 0,
@@ -4449,6 +4497,26 @@ async function renderTilawatStage() {
     const marginColHtml = margins.length
       ? `<div class="t-textscan-margin-col">${margins.map(mg => `<span class="t-textscan-margin-mark font-ur">${escapeHtml(mg)}</span>`).join('')}</div>`
       : '';
+    const useAltWbw = state.wbwLang && state.wbwLang !== 'ur';
+    let altWbwMap = null;
+    if (useAltWbw && T.tsShowWbw) {
+      altWbwMap = {};
+      const surahIds = new Set([m.surah_start, m.surah_end].filter(Boolean));
+      if (!surahIds.size) surahIds.add(state.surah);
+      for (const sId of surahIds) {
+        try {
+          const sAyats = await loadSurahAyats(sId);
+          for (const ay of sAyats) {
+            for (const w of (ay.words || [])) {
+              const k = stripArabicDiacritics(w.im || w.ut || w.ip || '');
+              const val = (w.langs && w.langs[state.wbwLang]) || (state.wbwLang === 'en' ? w.en : '') || '';
+              if (k && val && !altWbwMap[k]) altWbwMap[k] = val;
+            }
+          }
+        } catch (e) {}
+      }
+    }
+    T.tsMeta = m;
     let bodyHtml = '';
     if (pd.special) {
       bodyHtml = `<div class="p-6 sm:p-10 text-center space-y-3">
@@ -4457,19 +4525,30 @@ async function renderTilawatStage() {
         <div class="font-ur whitespace-pre-wrap leading-loose text-base sm:text-lg" dir="rtl">${escapeHtml(pd.special.text || '')}</div>
       </div>`;
     } else if (pd.rows && pd.rows.length) {
-      bodyHtml = pd.rows.map(r => {
+      const isTrRtl = !useAltWbw || ['ur', 'fa'].includes(state.wbwLang);
+      bodyHtml = pd.rows.map((r, rIdx) => {
         const wbwPairs = r.wbw || r.c || [];
-        const tableHtml = wbwPairs.length
+        const arCells = wbwPairs.map((pair, cIdx) => `<td class="ts-word-cell font-ar t-ar-txt" data-ts-r="${rIdx}" data-ts-c="${cIdx}" style="font-size:${wbwArScale}px;" title="Tap for all meanings &amp; morphology">${escapeHtml(pair[0])}</td>`).join('');
+        const trCells = wbwPairs.map((pair, cIdx) => {
+          const trText = useAltWbw
+            ? ((altWbwMap && altWbwMap[stripArabicDiacritics(pair[0])]) || pair[1] || '')
+            : (pair[1] || '');
+          return `<td class="ts-word-cell ${isTrRtl ? 'font-ur' : ''} t-tr-txt" dir="${isTrRtl ? 'rtl' : 'ltr'}" data-ts-r="${rIdx}" data-ts-c="${cIdx}" style="font-size:${wbwUrScale}px;" title="Tap for all meanings &amp; morphology">${escapeHtml(trText)}</td>`;
+        }).join('');
+        const tableHtml = (T.tsShowWbw && wbwPairs.length)
           ? `<div class="t-textscan-wbw-scroll"><table class="t-textscan-wbw">
-              <tr>${wbwPairs.map(pair => `<td class="font-ar t-ar-txt" style="font-size:${wbwArScale}px;">${escapeHtml(pair[0])}</td>`).join('')}</tr>
-              <tr>${wbwPairs.map(pair => `<td class="font-ur t-tr-txt" style="font-size:${wbwUrScale}px;">${escapeHtml(pair[1])}</td>`).join('')}</tr>
+              <tr>${arCells}</tr>
+              <tr>${trCells}</tr>
             </table></div>`
           : '';
         return `<div class="t-textscan-row">
+          <div class="t-ts-row-actions">
+            <button type="button" class="t-ts-icon-btn" data-ts-tafseer="${rIdx}" title="View Tafseer &amp; All Translations" aria-label="Tafseer">📖</button>
+          </div>
           ${r.banner ? `<div class="t-textscan-banner font-ar">${escapeHtml(r.banner)}</div>` : ''}
           <div class="t-textscan-ar font-ar t-ar-txt" style="font-size:${arScale}px;">${escapeHtml(r.ar)}</div>
           ${tableHtml}
-          ${r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
+          ${T.tsShowPara && r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
         </div>`;
       }).join('');
     } else {
@@ -4478,6 +4557,12 @@ async function renderTilawatStage() {
         <p class="text-xs opacity-75">Open Library and cache Juz PDF OCR packs (or attach your local data/ folder) for exact page-replica rendering.</p>
       </div>`;
     }
+    const wbwBtn = el('tTsWbwBtn');
+    if (wbwBtn) wbwBtn.classList.toggle('active', !!T.tsShowWbw);
+    const paraBtn = el('tTsParaBtn');
+    if (paraBtn) paraBtn.classList.toggle('active', !!T.tsShowPara);
+    const wbwSel = el('tTsWbwLang');
+    if (wbwSel) wbwSel.value = state.wbwLang || 'ur';
     const juzLabel = m.juz_label_pdf || (m.juz_number ? `پارہ ${toArabicDigits(m.juz_number)}` : '');
     const printedPg = m.printed_page ? toArabicDigits(m.printed_page) : toArabicDigits(pg);
     const surahLabel = m.surah_label_pdf || (sm ? `${sm.ar} ${toArabicDigits(sm.n)}` : '');
@@ -5508,6 +5593,134 @@ function init() {
   el('tScanZoomIn').addEventListener('click', () => stepScanZoom(0.2));
   el('tScanZoomOut').addEventListener('click', () => stepScanZoom(-0.2));
   el('tScanOcrBtn').addEventListener('click', () => toggleTilawatOcr());
+  if (el('tTsWbwBtn')) {
+    el('tTsWbwBtn').addEventListener('click', () => {
+      T.tsShowWbw = !T.tsShowWbw;
+      saveLS('fb_ts_wbw', T.tsShowWbw);
+      renderTilawatStage();
+    });
+  }
+  if (el('tTsParaBtn')) {
+    el('tTsParaBtn').addEventListener('click', () => {
+      T.tsShowPara = !T.tsShowPara;
+      saveLS('fb_ts_para', T.tsShowPara);
+      renderTilawatStage();
+    });
+  }
+  if (el('tTsWbwLang')) {
+    el('tTsWbwLang').addEventListener('change', async e => {
+      const lc = e.target.value;
+      if (lc !== 'ur' && lc !== 'en' && !ChunkStore.cachedKeys.has(`wbw:${lc}`)) {
+        showToast(`Downloading ${WBW_LANG_NAMES[lc] || lc} WBW...`);
+        try { await ChunkStore.loadWbw(lc); } catch (err) { showToast(`Could not load ${lc} WBW`); }
+      }
+      state.wbwLang = lc;
+      saveLS('fb_wbw_lang', lc);
+      if (el('wbwLangSelect')) el('wbwLangSelect').value = lc;
+      renderTilawatStage();
+      showToast(`WBW: ${WBW_LANG_NAMES[lc] || lc}`);
+    });
+  }
+  el('tStage').addEventListener('click', async e => {
+    const tafBtn = e.target.closest('[data-ts-tafseer]');
+    if (tafBtn) {
+      e.stopPropagation();
+      const rIdx = Number(tafBtn.dataset.tsTafseer);
+      const row = (T.scanRows || [])[rIdx];
+      if (!row) return;
+      const p = el('tOcrPanel');
+      const t = el('tOcrTitle');
+      const body = el('tOcrBody');
+      if (!p || !body) return;
+      const m = T.tsMeta || {};
+      if (t) t.textContent = `Tafseer & Translations — Page ${T.scanPage}, Row ${rIdx + 1}`;
+      body.innerHTML = `<div class="space-y-2.5">
+        <div class="font-ar text-right text-xl leading-loose font-bold" dir="rtl">${escapeHtml(row.ar || '')}</div>
+        ${row.ur ? `<div class="font-ur text-right text-sm leading-loose" dir="rtl">${escapeHtml(row.ur)}</div>` : ''}
+        <div id="tsTafseerExtra" class="pt-2 border-t text-xs space-y-2" style="border-color:var(--t-border);color:var(--t-text-2);">Loading Tafseer &amp; matched Ayah details...</div>
+      </div>`;
+      p.classList.add('open');
+      const extra = el('tsTafseerExtra');
+      const sNum = m.surah_start || state.surah;
+      const rowNorm = stripArabicDiacritics(row.ar || '');
+      let matched = [];
+      try {
+        const sAyats = await loadSurahAyats(sNum);
+        matched = sAyats.filter(a => {
+          const aNorm = stripArabicDiacritics(a.text_imlaei || a.text_simple || a.text_indopak || '');
+          const probe = aNorm.slice(0, Math.min(18, aNorm.length));
+          return probe && rowNorm.includes(probe) || (rowNorm.slice(0, 18) && aNorm.includes(rowNorm.slice(0, 18)));
+        }).slice(0, 3);
+      } catch (err) {}
+      if (!matched.length) {
+        extra.innerHTML = `<div>No exact Ayah match found in current chunk. Open Library to cache Tafsir Al-Muyassar / Al-Jalalayn and Surah chunks.</div>`;
+        return;
+      }
+      extra.innerHTML = matched.map(a => {
+        const en = a.tr?.['alq_en.sahih'] || a.english_sahih || '';
+        const ur = a.tr?.urd_fatehmuhammadja || a.urdu_jalandhari_default || '';
+        const jal = a.tr?.ara_jalaladdinalmah || '';
+        const muy = a.tr?.ara_kingfahadquranc || '';
+        return `<div class="rounded-xl p-2.5 border space-y-1.5" style="border-color:var(--t-border);background:var(--t-bg);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold" style="color:var(--t-accent);">Ayah ${escapeHtml(a.verse_key)}</span>
+            <button type="button" class="t-btn px-2 py-0.5 rounded-md text-[10px]" onclick="jumpToAyah(${a.surah_number},'${escapeHtml(a.verse_key)}')">Open in Reader</button>
+          </div>
+          ${ur ? `<div class="font-ur text-right text-xs leading-loose" dir="rtl" style="color:var(--t-text);">${escapeHtml(ur)}</div>` : ''}
+          ${en ? `<div class="text-xs leading-relaxed">${escapeHtml(en)}</div>` : ''}
+          ${muy ? `<div class="font-ar text-right text-xs leading-loose pt-1 border-t" dir="rtl" style="border-color:var(--t-border);"><strong style="color:var(--t-gold);">تفسیر المیسر:</strong> ${escapeHtml(muy)}</div>` : ''}
+          ${jal ? `<div class="font-ar text-right text-xs leading-loose pt-1 border-t" dir="rtl" style="border-color:var(--t-border);"><strong style="color:var(--t-gold);">تفسیر الجلالین:</strong> ${escapeHtml(jal)}</div>` : ''}
+        </div>`;
+      }).join('') + ((!matched[0].tr?.ara_kingfahadquranc || !matched[0].tr?.ara_jalaladdinalmah)
+        ? `<div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadMuyassarBtn">Download Tafsir Al-Muyassar</button>
+            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadJalalaynBtn">Download Tafsir Al-Jalalayn</button>
+          </div>`
+        : '');
+      if (el('tsLoadMuyassarBtn')) el('tsLoadMuyassarBtn').onclick = async () => { showToast('Loading Tafsir Al-Muyassar...'); await ChunkStore.loadEdition('ara_kingfahadquranc'); tafBtn.click(); };
+      if (el('tsLoadJalalaynBtn')) el('tsLoadJalalaynBtn').onclick = async () => { showToast('Loading Tafsir Al-Jalalayn...'); await ChunkStore.loadEdition('ara_jalaladdinalmah'); tafBtn.click(); };
+      return;
+    }
+    const wordTd = e.target.closest('td.ts-word-cell');
+    if (wordTd && T.mode === 'textscan') {
+      e.stopPropagation();
+      const rIdx = Number(wordTd.dataset.tsR);
+      const cIdx = Number(wordTd.dataset.tsC);
+      const row = (T.scanRows || [])[rIdx];
+      const pair = row && (row.wbw || row.c || [])[cIdx];
+      if (!pair) return;
+      const m = T.tsMeta || {};
+      const targetNorm = stripArabicDiacritics(pair[0] || '');
+      const sIds = [m.surah_start, m.surah_end, state.surah].filter(Boolean);
+      for (const sId of [...new Set(sIds)]) {
+        try {
+          const sAyats = await loadSurahAyats(sId);
+          for (const ay of sAyats) {
+            for (const w of (ay.words || [])) {
+              if (stripArabicDiacritics(w.im || w.ut || w.ip || '') === targetNorm) {
+                window.__currentAyats = sAyats;
+                openWordSheet(ay.verse_key, w.loc);
+                return;
+              }
+            }
+          }
+        } catch (err) {}
+      }
+      const p = el('tOcrPanel');
+      const t = el('tOcrTitle');
+      const body = el('tOcrBody');
+      if (p && body) {
+        if (t) t.textContent = `Word Meaning — Page ${T.scanPage}`;
+        body.innerHTML = `<div class="text-center space-y-2 py-2">
+          <div class="font-ar text-4xl font-bold" dir="rtl">${escapeHtml(pair[0])}</div>
+          <div class="font-ur text-lg font-bold" dir="rtl" style="color:var(--t-accent);">${escapeHtml(pair[1] || '—')}</div>
+          <p class="text-[11px]" style="color:var(--t-text-2);">Verbatim Shah Rafi-ud-Deen Dehlavi (رحمۃ اللہ علیہ) word-by-word meaning.</p>
+          <button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" onclick="toggleTilawat(false);switchTab('search');el('searchInput').value=${JSON.stringify(pair[0])};runSearch();">Search This Word</button>
+        </div>`;
+        p.classList.add('open');
+      }
+    }
+  });
   el('tOcrClose').addEventListener('click', () => toggleTilawatOcr(false));
   el('tilawatOverlay').addEventListener('pointermove', () => { if (!T.hudHidden) scheduleHudAutoHide(); });
   el('tilawatOverlay').addEventListener('pointerdown', e => {
