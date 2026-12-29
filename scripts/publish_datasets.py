@@ -30,11 +30,26 @@ def zip_dir(src_dir: Path, out_zip: Path) -> None:
 
 
 def stage_packages(stage_dir: Path, zip_data: bool) -> dict:
+    preserved_release = stage_dir / "release"
+    backup_release = None
+    if preserved_release.exists():
+        backup_release = stage_dir.parent / "_release_preserve_tmp"
+        if backup_release.exists():
+            shutil.rmtree(backup_release)
+        shutil.move(str(preserved_release), str(backup_release))
     if stage_dir.exists():
         shutil.rmtree(stage_dir)
     stage_dir.mkdir(parents=True, exist_ok=True)
+    if backup_release and backup_release.exists():
+        shutil.move(str(backup_release), str(stage_dir / "release"))
 
     info = {"files": {}}
+
+    rel_dir = stage_dir / "release"
+    if rel_dir.exists():
+        for item in sorted(rel_dir.iterdir()):
+            if item.is_file():
+                info["files"][f"release/{item.name}"] = {"size": item.stat().st_size, "sha256": sha256_file(item)}
 
     for name in ["index.html", "faiq_ul_bayan_quran_app.html", "manifest.json", "version.json", "README.md", "faiq_ul_bayan_quran_complete.sqlite"]:
         src = ROOT / name
@@ -77,9 +92,10 @@ def get_kaggle_username() -> str:
 
 def publish_kaggle(stage_dir: Path, dry_run: bool, force: bool) -> None:
     meta_info = {}
-    for item in sorted(stage_dir.iterdir()):
-        if item.is_file():
-            meta_info[item.name] = sha256_file(item)
+    for item in sorted(stage_dir.rglob("*")):
+        if item.is_file() and item.name != "dataset-metadata.json":
+            rel = item.relative_to(stage_dir).as_posix()
+            meta_info[rel] = sha256_file(item)
 
     fingerprint = hashlib.sha256(json.dumps(meta_info, sort_keys=True).encode("utf-8")).hexdigest()
     prev = {}

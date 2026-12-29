@@ -69,6 +69,16 @@ jobs:
           chmod 600 ~/.kaggle/credentials.json
           kaggle --version
 
+      - name: Download latest GitHub release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p _stage_kaggle/release
+          gh release download --repo "${{ github.repository }}" --dir _stage_kaggle/release --clobber || true
+          gh release download v2.1 --repo "${{ github.repository }}" --pattern "*.sqlite" --dir _stage_kaggle/release --clobber || true
+          ls -lh _stage_kaggle/release || true
+
       - name: Stage and publish datasets to Kaggle
         env:
           DRY_RUN: ${{ inputs.dry_run }}
@@ -154,6 +164,15 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/publish_datasets.py --stage-only _stage --zip-data
+
+      - name: Download latest GitHub release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p _stage/release
+          gh release download --repo "${{ github.repository }}" --dir _stage/release --clobber || true
+          gh release download v2.1 --repo "${{ github.repository }}" --pattern "*.sqlite" --dir _stage/release --clobber || true
           find _stage -maxdepth 2 -type f -printf '%p\t%s bytes\n' | sort
 
       - name: Mirror dataset packages to Google Drive
