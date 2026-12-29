@@ -1,283 +1,476 @@
-# =============================================================================
-# FAIQ-UL-BAYAN QURAN STUDIO - Automated Offline Android APK & Portable EXE
-# Copyright (c) 2026 Yasin Ullah - Bannu Software Solutions
-#
-# Manual build (workflow_dispatch only - nothing runs automatically on push).
-# Builds a signed immersive-fullscreen APK (Capacitor, all 1,459 mushaf scans
-# and data packs bundled) and a portable standalone Windows EXE (Electron),
-# then publishes both to a rolling GitHub Release ("Latest Build").
-#
-# Downloads after a successful run:
-#   Releases  -> https://github.com/yasinULLAH/QuranApp/releases/latest
-#   Artifacts -> Actions -> this workflow run -> Artifacts
-# =============================================================================
-name: Build Offline APK & Portable EXE
+name: Build & Release (APK + EXE)
 
 on:
   workflow_dispatch:
     inputs:
-      build_type:
-        description: "Which artifacts to build"
-        required: true
-        default: "both"
-        type: choice
-        options:
-          - both
-          - apk
-          - exe
+      rebuild_live_apk:
+        description: "Rebuild the thin live APK even when the Android shell did not change"
+        type: boolean
+        default: false
+      force:
+        description: "Force rebuild even if version.json has not changed since the last build"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
-# A newer dispatch cancels a build that is still running for the same branch.
-concurrency:
-  group: faiq-build-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
+  APP_SLUG: Faiq-ul-Bayan
+  ANDROID_PROJECT: builds/android
+  GRADLE_VERSION: "8.7"
   NODE_VERSION: "22"
-  APP_ID: com.yasinullah.faiqulbayan
-  APP_NAME: "Faiq-ul-Bayan Quran Studio"
-  # 1.0.<run number> -> every build is a newer version than the previous one,
-  # so the APK installs over the old one and keeps all saved progress.
-  APP_VERSION: "1.0.${{ github.run_number }}"
-  APP_VERSION_CODE: ${{ github.run_number }}
+  JAVA_VERSION: "17"
 
 jobs:
-  # ===========================================================================
-  # JOB 1 - ANDROID APK (CAPACITOR 8 + GRADLE, SIGNED RELEASE BUILD)
-  # ===========================================================================
-  android-apk:
-    name: Android APK (offline, fullscreen, signed)
-    if: ${{ inputs.build_type == 'both' || inputs.build_type == 'apk' || github.event_name != 'workflow_dispatch' }}
+  check-version:
+    name: Check app version
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      pwa_version: ${{ steps.check.outputs.pwa_version }}
+      version_name: ${{ steps.check.outputs.version_name }}
+      version_code: ${{ steps.check.outputs.version_code }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+      - name: Compare PWA version against last build
+        id: check
+        env:
+          FORCE_BUILD: ${{ inputs.force }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const vJson = JSON.parse(fs.readFileSync("version.json", "utf8"));
+            const pwaVer = String(vJson.version || "").trim();
+            const lastFile = "builds/last-built-pwa-version.txt";
+            const lastVer = fs.existsSync(lastFile) ? fs.readFileSync(lastFile, "utf8").trim() : "";
+            const force = process.env.FORCE_BUILD === "true";
+            const shouldBuild = force || !pwaVer || pwaVer !== lastVer;
+            const runNum = parseInt(process.env.GITHUB_RUN_NUMBER || "1", 10);
+            const vc = 100 + runNum;
+            const vn = `2.1.${runNum}`;
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `should_build=${shouldBuild}\n`);
+            fs.appendFileSync(out, `pwa_version=${pwaVer}\n`);
+            fs.appendFileSync(out, `version_name=${vn}\n`);
+            fs.appendFileSync(out, `version_code=${vc}\n`);
+            fs.appendFileSync(out, `tag=v${vn}\n`);
+            console.log({ pwaVer, lastVer, force, shouldBuild, vn, vc });
+          '
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      - name: Write summary
+        run: |
+          {
+            echo "### Faiq-ul-Bayan Quran Studio"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| should_build | \`${{ steps.check.outputs.should_build }}\` |"
+            echo "| pwa_version | \`${{ steps.check.outputs.pwa_version }}\` |"
+            echo "| versionName | \`${{ steps.check.outputs.version_name }}\` |"
+            echo "| versionCode | \`${{ steps.check.outputs.version_code }}\` |"
+            echo "| tag | \`${{ steps.check.outputs.tag }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android-bundled:
+    name: Offline APK (bundled)
+    needs: check-version
+    if: needs.check-version.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: ${{ env.JAVA_VERSION }}
 
-      # v4 is required: Google removed the legacy "tools" package, which v3
-      # still tries to install ("Failed to find package 'tools'" -> exit 1).
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
-          packages: ""
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "build-tools;35.0.0"
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Cache npm downloads
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: npm-linux-${{ hashFiles('.github/build/android/package.json') }}
-          restore-keys: npm-linux-
+      - name: Prepare offline assets
+        run: node builds/build-scripts/prepare-app.mjs android
 
-      - name: Set up Gradle with caching
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Assemble the offline web bundle
-        run: node .github/build/scripts/prepare-web.mjs build-android/www
-
-      - name: Create Capacitor project
-        run: |
-          cp .github/build/android/package.json .github/build/android/capacitor.config.json build-android/
-          cd build-android
-          npm install --no-audit --no-fund
-          npx cap add android
-          npx cap sync android
-
-      - name: Generate Android launcher icons from logo.png
-        working-directory: build-android
-        run: |
-          node ../.github/build/scripts/generate-icons.mjs \
-            --logo ../logo.png \
-            --android-res android/app/src/main/res
-
-      - name: Patch Android project (fullscreen, portrait, splash, version)
-        working-directory: build-android
+      - name: Check signing secrets
         env:
-          APP_ID: ${{ env.APP_ID }}
-          APP_NAME: ${{ env.APP_NAME }}
-          APP_VERSION: ${{ env.APP_VERSION }}
-          APP_VERSION_CODE: ${{ env.APP_VERSION_CODE }}
-        run: node ../.github/build/scripts/patch-android.mjs android
-
-      - name: Build signed release APK
-        working-directory: build-android/android
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
-          bash ../../.github/build/scripts/sign-android-apk.sh \
-            app/build/outputs/apk/release/app-release-unsigned.apk \
-            ../../Faiq-ul-Bayan-Quran-Studio.apk
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            eval "value=\${$name}"
+            if [ -z "$value" ]; then
+              echo "::error::$name secret is not configured."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
 
-      - name: Show APK details
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          ls -lh Faiq-ul-Bayan-Quran-Studio.apk
-          echo "### Android APK" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Item | Value |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Version | \`$APP_VERSION\` (\`$APP_VERSION_CODE\`) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Size | $(du -h Faiq-ul-Bayan-Quran-Studio.apk | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Package | \`$APP_ID\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
-          name: Faiq-ul-Bayan-Quran-Studio-Android-APK
-          path: Faiq-ul-Bayan-Quran-Studio.apk
-          if-no-files-found: error
-          retention-days: 90
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
-  # ===========================================================================
-  # JOB 2 - PORTABLE WINDOWS EXE (ELECTRON, SINGLE-FILE)
-  # ===========================================================================
-  windows-exe:
-    name: Windows EXE (portable, fullscreen)
-    if: ${{ inputs.build_type == 'both' || inputs.build_type == 'exe' || github.event_name != 'workflow_dispatch' }}
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
+      - name: Build bundled release APK
+        working-directory: builds/android
+        env:
+          APP_VERSION_CODE: ${{ needs.check-version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ needs.check-version.outputs.version_name }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleBundledRelease --no-daemon --stacktrace
 
+      - name: Verify alignment and signature
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          APK="builds/android/app/build/outputs/apk/bundled/release/app-bundled-release.apk"
+          echo "APK: $(du -h "$APK" | cut -f1)"
+          "$BUILD_TOOLS/zipalign" -c 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$APK" \
+            | tee /tmp/apksigner.txt
+          for scheme in "v1 scheme (JAR signing)" "v2 scheme (APK Signature Scheme v2)" "v3 scheme (APK Signature Scheme v3)"; do
+            if ! grep -q "Verified using $scheme: true" /tmp/apksigner.txt; then
+              echo "::error::$scheme was not verified"
+              exit 1
+            fi
+          done
+          APK_DIGEST=$(grep -m1 "certificate SHA-256 digest" /tmp/apksigner.txt | awk '{print tolower($NF)}')
+          KS_DIGEST=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" \
+            | grep -m1 "SHA256:" | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "APK certificate : $APK_DIGEST"
+          echo "Keystore cert   : $KS_DIGEST"
+          if [ -z "$APK_DIGEST" ] || [ "$APK_DIGEST" != "$KS_DIGEST" ]; then
+            echo "::error::APK is not signed with the permanent release keystore."
+            exit 1
+          fi
+
+      - name: Stage artifact
+        run: |
+          mkdir -p release-files
+          cp builds/android/app/build/outputs/apk/bundled/release/app-bundled-release.apk \
+             "release-files/${APP_SLUG}-v${{ needs.check-version.outputs.version_name }}-offline.apk"
+
+      - name: Upload offline APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-offline
+          path: release-files/*.apk
+          retention-days: 14
+          compression-level: 0
+
+  android-live:
+    name: Live APK (thin shell)
+    needs: check-version
+    if: needs.check-version.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Detect Android shell changes
+        id: shell
+        run: node builds/build-scripts/shell-hash.mjs hash
+
+      - name: Try to reuse the published live APK
+        id: reuse
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_REBUILD: ${{ inputs.rebuild_live_apk }}
+        run: |
+          mkdir -p release-files
+          if [ "$FORCE_REBUILD" = "true" ]; then
+            echo "Forced rebuild requested."; echo "reused=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "${{ steps.shell.outputs.shell_changed }}" = "true" ]; then
+            echo "Android shell changed - building a fresh live APK."
+            echo "reused=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if gh release download --repo "${{ github.repository }}" \
+               --pattern "${APP_SLUG}-live.apk" --dir release-files --clobber; then
+            echo "Reusing the live APK from the previous release."
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No published live APK found - building one."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.reuse.outputs.reused != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install Android SDK packages
+        if: steps.reuse.outputs.reused != 'true'
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Decode release keystore
+        if: steps.reuse.outputs.reused != 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not configured."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        if: steps.reuse.outputs.reused != 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Build live release APK
+        if: steps.reuse.outputs.reused != 'true'
+        working-directory: builds/android
+        env:
+          APP_VERSION_CODE: ${{ needs.check-version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ needs.check-version.outputs.version_name }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleLiveRelease --no-daemon --stacktrace
+
+      - name: Verify alignment and signature
+        if: steps.reuse.outputs.reused != 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          APK="builds/android/app/build/outputs/apk/live/release/app-live-release.apk"
+          echo "APK: $(du -h "$APK" | cut -f1)"
+          "$BUILD_TOOLS/zipalign" -c 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$APK" \
+            | tee /tmp/apksigner-live.txt
+          for scheme in "v1 scheme (JAR signing)" "v2 scheme (APK Signature Scheme v2)" "v3 scheme (APK Signature Scheme v3)"; do
+            if ! grep -q "Verified using $scheme: true" /tmp/apksigner-live.txt; then
+              echo "::error::$scheme was not verified"
+              exit 1
+            fi
+          done
+          APK_DIGEST=$(grep -m1 "certificate SHA-256 digest" /tmp/apksigner-live.txt | awk '{print tolower($NF)}')
+          KS_DIGEST=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" \
+            | grep -m1 "SHA256:" | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$APK_DIGEST" ] || [ "$APK_DIGEST" != "$KS_DIGEST" ]; then
+            echo "::error::Live APK is not signed with the permanent release keystore."
+            exit 1
+          fi
+          cp "$APK" "release-files/${APP_SLUG}-live.apk"
+
+      - name: Upload live APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-live
+          path: release-files/*.apk
+          retention-days: 14
+          compression-level: 0
+
+  windows-exe:
+    name: Portable EXE (Windows)
+    needs: check-version
+    if: needs.check-version.outputs.should_build == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Cache npm downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
-          path: ~/.npm
-          key: npm-windows-${{ hashFiles('.github/build/windows/package.json') }}
-          restore-keys: npm-windows-
+          path: ~\AppData\Local\npm-cache
+          key: npm-electron-${{ hashFiles('builds/electron/package.json') }}
 
-      - name: Assemble the offline web bundle
-        run: node .github/build/scripts/prepare-web.mjs build-win/www
+      - name: Prepare offline assets for Electron
+        run: node builds/build-scripts/prepare-app.mjs electron
 
-      - name: Create Electron project
-        shell: bash
+      - name: Stamp version into Electron package.json
+        shell: pwsh
         run: |
-          cp .github/build/windows/package.json .github/build/windows/main.js build-win/
-          cd build-win
-          npm install --no-audit --no-fund
+          $p = Get-Content builds/electron/package.json -Raw | ConvertFrom-Json
+          $p.version = "${{ needs.check-version.outputs.version_name }}"
+          $p | ConvertTo-Json -Depth 10 | Set-Content builds/electron/package.json -Encoding UTF8
 
-      - name: Generate Windows EXE icon from logo.png
-        working-directory: build-win
-        run: |
-          node ../.github/build/scripts/generate-icons.mjs \
-            --logo ../logo.png \
-            --png build/icon.png
-
-      - name: Stamp version into package.json
-        working-directory: build-win
-        run: node ../.github/build/scripts/set-version.mjs package.json "$APP_VERSION"
+      - name: Install Electron build tools
+        working-directory: builds/electron
+        run: npm install --no-audit --no-fund --loglevel=error
 
       - name: Build portable EXE
-        working-directory: build-win
-        run: npm run dist
+        working-directory: builds/electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win portable --publish never
 
-      - name: Show EXE details
-        shell: bash
-        working-directory: build-win
+      - name: Stage artifact
+        shell: pwsh
         run: |
-          ls -lh dist/Faiq-ul-Bayan-Quran-Studio-Portable.exe
-          echo "### Windows Portable EXE" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Item | Value |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Version | \`$APP_VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Size | $(du -h dist/Faiq-ul-Bayan-Quran-Studio-Portable.exe | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+          New-Item -ItemType Directory -Force release-files | Out-Null
+          $exe = Get-ChildItem builds/electron/dist -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "Portable EXE was not produced." }
+          Copy-Item $exe.FullName "release-files/${{ env.APP_SLUG }}-portable.exe"
+          Get-Item "release-files/${{ env.APP_SLUG }}-portable.exe" | Select-Object Name, Length
 
-      - name: Upload EXE artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload portable EXE
+        uses: actions/upload-artifact@v7
         with:
-          name: Faiq-ul-Bayan-Quran-Studio-Windows-EXE
-          path: build-win/dist/Faiq-ul-Bayan-Quran-Studio-Portable.exe
-          if-no-files-found: error
-          retention-days: 90
+          name: windows-portable
+          path: release-files/*.exe
+          retention-days: 14
+          compression-level: 0
 
-  # ===========================================================================
-  # JOB 3 - PUBLISH BOTH FILES TO THE ROLLING "LATEST BUILD" RELEASE
-  # ===========================================================================
-  publish-release:
-    name: Publish GitHub Release
-    needs: [android-apk, windows-exe]
-    if: ${{ !cancelled() && needs.android-apk.result == 'success' && needs.windows-exe.result == 'success' }}
+  release:
+    name: Publish release
+    needs: [check-version, android-bundled, android-live, windows-exe]
+    if: needs.check-version.outputs.should_build == 'true'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Download Android APK
-        uses: actions/download-artifact@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          name: Faiq-ul-Bayan-Quran-Studio-Android-APK
-          path: release
+          fetch-depth: 30
 
-      - name: Download Windows EXE
-        uses: actions/download-artifact@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
         with:
-          name: Faiq-ul-Bayan-Quran-Studio-Windows-EXE
-          path: release
+          path: release-files
+          merge-multiple: true
 
-      - name: Generate SHA-256 checksums
+      - name: Add stable offline APK name
         run: |
-          cd release
-          ls -lh
+          SRC="release-files/${APP_SLUG}-v${{ needs.check-version.outputs.version_name }}-offline.apk"
+          cp "$SRC" "release-files/${APP_SLUG}-offline.apk"
+          ls -lh release-files
+
+      - name: Generate checksums
+        run: |
+          cd release-files
           sha256sum *.apk *.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+      - name: Collect changes since the previous release
+        run: |
+          PREV_COMMIT=$(git log --format='%H %s' -60 | grep -m1 'chore(release)' | awk '{print $1}' || true)
+          {
+            if [ -n "$PREV_COMMIT" ]; then
+              git log "$PREV_COMMIT"..HEAD --pretty=format:'- %s (%h)' \
+                | grep -v -i 'chore(release)' | head -n 15 || true
+            else
+              git log -15 --pretty=format:'- %s (%h)' \
+                | grep -v -i 'chore(release)' || true
+            fi
+          } > changes.md
+          if [ ! -s changes.md ]; then
+            echo "- Release build." > changes.md
+          fi
+          echo "" >> changes.md
+          echo "Full diff: https://github.com/${{ github.repository }}/commit/${{ github.sha }}" >> changes.md
+
+      - name: Generate release notes
+        env:
+          REPO: ${{ github.repository }}
+          VERSION_NAME: ${{ needs.check-version.outputs.version_name }}
+          VERSION_CODE: ${{ needs.check-version.outputs.version_code }}
+          PWA_VERSION: ${{ needs.check-version.outputs.pwa_version }}
+          COMMIT_SHA: ${{ github.sha }}
+          CHANGES_FILE: changes.md
+          RELEASE_NOTES_FILE: release-notes.md
+        run: node builds/build-scripts/release-notes.mjs
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: latest-build
-          name: "Faiq-ul-Bayan Quran Studio - Latest Offline Build"
-          make_latest: true
+          tag_name: ${{ needs.check-version.outputs.tag }}
+          name: "Faiq-ul-Bayan Quran Studio ${{ needs.check-version.outputs.tag }}"
+          body_path: release-notes.md
+          files: release-files/*
           fail_on_unmatched_files: true
-          body: |
-            ## Faiq-ul-Bayan Quran Studio - Offline Build ${{ env.APP_VERSION }}
+          overwrite_files: true
+          make_latest: true
+          draft: false
+          prerelease: false
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-            Built automatically from commit `${{ github.sha }}` on ${{ github.ref_name }}.
+      - name: Write release summary
+        run: |
+          {
+            echo "## Published ${{ needs.check-version.outputs.tag }}"
+            echo ""
+            echo "- Live APK: https://github.com/${{ github.repository }}/releases/download/${{ needs.check-version.outputs.tag }}/${APP_SLUG}-live.apk"
+            echo "- Offline APK: https://github.com/${{ github.repository }}/releases/download/${{ needs.check-version.outputs.tag }}/${APP_SLUG}-v${{ needs.check-version.outputs.version_name }}-offline.apk"
+            echo "- Portable EXE: https://github.com/${{ github.repository }}/releases/download/${{ needs.check-version.outputs.tag }}/${APP_SLUG}-portable.exe"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-            ### Android
-            **`Faiq-ul-Bayan-Quran-Studio.apk`** - signed release APK
-            - All 1,459 mushaf scans + Quran data packs bundled (reads fully offline)
-            - Immersive fullscreen, portrait, screen kept awake
-            - Recitation audio streams online; new builds install over old ones
+  record-version:
+    name: Record built version and shell hash
+    needs: [check-version, release]
+    if: needs.check-version.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-            **Install:** download on your phone -> open it -> allow "Install unknown apps" for your browser/file manager -> Install.
+      - name: Save built PWA version and shell hash
+        run: |
+          mkdir -p builds
+          printf '%s\n' "${{ needs.check-version.outputs.pwa_version }}" > builds/last-built-pwa-version.txt
+          node builds/build-scripts/shell-hash.mjs write
 
-            ### Windows
-            **`Faiq-ul-Bayan-Quran-Studio-Portable.exe`** - single portable file
-            - No installation, no admin rights - just double-click
-            - Starts fullscreen (F11 toggles fullscreen)
-            - Saves are stored in `Faiq-ul-Bayan-Data` next to the EXE
-
-            `SHA256SUMS.txt` is included so you can verify the downloads.
-
-            ---
-            *Copyright 2026 Yasin Ullah - Bannu Software Solutions*
+      - name: Commit and push
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Nothing to record."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add builds/last-built-pwa-version.txt builds/android-shell.sha256
+          git commit -m "chore(release): v${{ needs.check-version.outputs.version_name }} [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:${{ github.ref_name }}; then
+              echo "Pushed."; exit 0
+            fi
+            git pull --rebase --autostash origin ${{ github.ref_name }} || true
+          done
+          echo "::error::Could not push version record."
+          exit 1
