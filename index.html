@@ -4509,6 +4509,9 @@ async function renderTilawatStage() {
     }
     const m = pd.meta || {};
     T.scanRows = pd.rows || [];
+    if (!ChunkStore.memCache.editions.urd_muhammadtaqiusm) {
+      ChunkStore.loadEdition('urd_muhammadtaqiusm').catch(() => {});
+    }
     const arScale = Math.round(Math.max(19, Math.min(40, T.fontSize * T.scanZoom * 0.72)));
     const wbwArScale = Math.round(Math.max(13, Math.min(26, arScale * 0.6)));
     const wbwUrScale = Math.round(Math.max(10, Math.min(18, arScale * 0.42)));
@@ -4525,7 +4528,7 @@ async function renderTilawatStage() {
       if (!surahIds.size) surahIds.add(state.surah);
       for (const sId of surahIds) {
         try {
-          const sAyats = await loadSurahAyats(sId);
+          const sAyats = await getSurahAyats(sId);
           for (const ay of sAyats) {
             for (const w of (ay.words || [])) {
               const k = stripArabicDiacritics(w.im || w.ut || w.ip || '');
@@ -4563,12 +4566,13 @@ async function renderTilawatStage() {
           : '';
         const arText = String(r.ar || '').trim();
         const isShort = !wbwPairs.length || arText.split(/\s+/).length <= 5;
+    const hasRowText = wbwPairs.length > 0;
         return `<div class="t-textscan-row">
           ${r.banner ? `<div class="t-textscan-banner font-ar">${escapeHtml(r.banner)}</div>` : ''}
           <div class="t-textscan-ar-wrap">
-            <div class="t-ts-row-actions">
+            ${hasRowText ? `<div class="t-ts-row-actions">
               <button type="button" class="t-ts-icon-btn" data-ts-tafseer="${rIdx}" title="View Tafseer &amp; All Translations" aria-label="Tafseer">📖</button>
-            </div>
+            </div>` : ''}
             <div class="t-textscan-ar font-ar t-ar-txt ${isShort ? 'ts-short' : ''}" style="font-size:${arScale}px;">${escapeHtml(arText)}</div>
           </div>
           ${tableHtml}
@@ -5693,7 +5697,7 @@ function init() {
       const rowNorm = normArLoose(row.ar || '');
       let matched = [];
       try {
-        const sAyats = await loadSurahAyats(sNum);
+        const sAyats = await getSurahAyats(sNum);
         matched = sAyats.filter(a => {
           const aNorm = normArLoose(a.text_imlaei || a.text_simple || a.text_indopak || '');
           const probe = aNorm.slice(0, Math.min(14, aNorm.length));
@@ -5789,7 +5793,7 @@ function init() {
       const sIds = [m.surah_start, m.surah_end, state.surah].filter(Boolean);
       for (const sId of [...new Set(sIds)]) {
         try {
-          const sAyats = await loadSurahAyats(sId);
+          const sAyats = await getSurahAyats(sId);
           for (const ay of sAyats) {
             for (const w of (ay.words || [])) {
               const cand = normArMatch(w.im || w.ut || w.ip || '');
