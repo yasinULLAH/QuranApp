@@ -15,9 +15,9 @@
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>
   :root, [data-theme="emerald"] {
-    --bg: #F5F7F4;
+    --bg: #F4F7F4;
     --surface: #FFFFFF;
-    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass: rgba(255, 255, 255, 0.94);
     --surface-2: #ECFDF5;
     --surface-3: #F1F5F2;
     --text: #0F172A;
@@ -61,7 +61,7 @@
   [data-theme="sapphire"] {
     --bg: #F1F5F9;
     --surface: #FFFFFF;
-    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass: rgba(255, 255, 255, 0.94);
     --surface-2: #EFF6FF;
     --surface-3: #E2E8F0;
     --text: #0F172A;
@@ -81,7 +81,7 @@
   [data-theme="night"] {
     --bg: #0B1220;
     --surface: #111A2E;
-    --surface-glass: rgba(17, 26, 46, 0.92);
+    --surface-glass: rgba(17, 26, 46, 0.94);
     --surface-2: #17233B;
     --surface-3: #1E2D4A;
     --text: #F8FAFC;
@@ -125,6 +125,8 @@
   .ur-wbw-dynamic { font-size: var(--ur-wbw-size); }
 
   input[type="range"] { accent-color: var(--accent); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
   .card {
     background: var(--surface);
@@ -181,10 +183,10 @@
     flex: 1;
     width: 100%;
     min-width: 0;
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
   body.audio-open .main-stage {
-    padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(174px + env(safe-area-inset-bottom, 0px));
   }
   .bottom-nav {
     position: fixed;
@@ -236,11 +238,11 @@
   @media (min-width: 768px) {
     .nav-rail { display: flex; }
     .bottom-nav { display: none; }
-    .main-stage { margin-left: 84px; padding-bottom: 36px; }
-    body.audio-open .main-stage { padding-bottom: 112px; }
+    .main-stage { margin-left: 84px; padding-bottom: 40px; }
+    body.audio-open .main-stage { padding-bottom: 120px; }
   }
 
-  /* Floating Audio Player (Docked above mobile bottom nav or bottom-center on desktop) */
+  /* Floating Audio Player */
   #audioBar {
     position: fixed;
     left: 10px;
@@ -265,14 +267,33 @@
     }
   }
 
-  /* Tab fade transition */
+  /* Scroll-to-Top Floating Button */
+  #scrollTopBtn {
+    position: fixed;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    z-index: 38;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  #scrollTopBtn.visible { display: flex; }
+  body.audio-open #scrollTopBtn { bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
+  @media (min-width: 768px) {
+    #scrollTopBtn { bottom: 24px; right: 24px; }
+    body.audio-open #scrollTopBtn { bottom: 112px; }
+  }
+
   .tab-view { animation: fadeSlide 0.16s ease-out; }
   @keyframes fadeSlide {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* Active & Jump Highlighted Ayah */
   .ayah-highlight {
     border-color: var(--accent) !important;
     box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow) !important;
@@ -291,15 +312,12 @@
     border: 1.5px solid var(--border);
     border-radius: 13px;
     padding: 8px 10px;
-    min-width: 78px;
+    min-width: 76px;
     text-align: center;
     cursor: pointer;
     transition: transform 0.12s, border-color 0.15s, background 0.15s;
   }
-  .wbw-cell:hover {
-    border-color: var(--accent);
-    transform: translateY(-1px);
-  }
+  .wbw-cell:hover { border-color: var(--accent); transform: translateY(-1px); }
   .wbw-cell:active { transform: scale(0.96); }
   .faiq-row-card {
     border: 1.5px solid var(--border);
@@ -327,10 +345,7 @@
     cursor: pointer;
     transition: filter 0.2s ease;
   }
-  .hifz-masked.revealed {
-    filter: none;
-    user-select: text;
-  }
+  .hifz-masked.revealed { filter: none; user-select: text; }
 
   /* Bottom Sheet / Desktop Modal */
   .sheet-backdrop {
@@ -357,8 +372,7 @@
     animation: sheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .sheet-handle {
-    width: 40px;
-    height: 4px;
+    width: 40px; height: 4px;
     border-radius: 999px;
     background: var(--border);
     margin: 2px auto 12px;
@@ -376,14 +390,14 @@
   /* Fullscreen Lightbox */
   #lightboxOverlay {
     position: fixed; inset: 0;
-    background: rgba(2, 6, 23, 0.92);
+    background: rgba(2, 6, 23, 0.94);
     z-index: 75;
     display: none;
     flex-direction: column;
   }
   #lightboxOverlay.open { display: flex; }
 
-  /* Toast */
+  /* Toast (never collides with floating Audio Player!) */
   #toast {
     position: fixed;
     left: 50%;
@@ -397,21 +411,26 @@
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
+    transition: opacity 0.2s, transform 0.2s, bottom 0.2s;
     z-index: 85;
     max-width: 90vw;
     text-align: center;
     box-shadow: 0 6px 20px rgba(0,0,0,0.25);
   }
+  body.audio-open #toast {
+    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 768px) {
+    body.audio-open #toast { bottom: 112px; }
+  }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* Subtle geometric badge */
   .ayah-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 32px;
-    height: 30px;
+    height: 28px;
     padding: 0 9px;
     border-radius: 999px;
     background: var(--accent-soft);
@@ -437,37 +456,37 @@
 
   <!-- Main Content Stage (Non-Sticky Header for Unobstructed Reading) -->
   <main class="main-stage">
-    <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-6">
-      <!-- Non-Sticky Compact Top App Bar -->
-      <header class="card px-3.5 py-2.5 sm:px-4 sm:py-3 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="max-w-5xl mx-auto px-2.5 sm:px-5 pt-2.5 sm:pt-3 pb-6">
+      <!-- Non-Sticky Compact Top App Bar (1 clean row on mobile & desktop) -->
+      <header class="card px-3 py-2.5 sm:px-4 sm:py-3 mb-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-ar text-xl font-bold" style="background:var(--accent);color:var(--accent-text);">ف</div>
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 font-ar text-lg sm:text-xl font-bold" style="background:var(--accent);color:var(--accent-text);">ف</div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-lg font-extrabold leading-tight truncate">Faiq-ul-Bayan Quran Studio</h1>
-              <span id="dbStatusBadge" class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0" style="background:var(--gold-soft);color:var(--gold);border-color:var(--gold);">Starter + Live API</span>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm sm:text-lg font-extrabold leading-tight truncate">Faiq-ul-Bayan</h1>
+              <span id="dbStatusBadge" class="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0" style="background:var(--gold-soft);color:var(--gold);border-color:var(--gold);">Starter + Live API</span>
             </div>
-            <p class="text-[11px] sm:text-xs font-medium truncate" style="color:var(--text-2);">فائق البیان • Shah Rafi-ud-Deen &amp; Fateh Muhammad Jalandhari رحمۃ اللہ علیہما</p>
+            <p class="text-[10px] sm:text-xs font-medium truncate" style="color:var(--text-2);">فائق البیان • Shah Rafi-ud-Deen &amp; Fateh Muhammad Jalandhari رحمۃ اللہ علیہما</p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="themeEmerald" class="btn-outline w-9 h-9 rounded-xl flex items-center justify-center" title="Emerald Ivory Theme (Default)" aria-label="Emerald Ivory Theme"><i data-lucide="leaf" class="w-4 h-4"></i></button>
-          <button id="themeParchment" class="btn-outline w-9 h-9 rounded-xl flex items-center justify-center" title="Warm Parchment Mushaf Theme" aria-label="Warm Parchment Theme"><i data-lucide="scroll-text" class="w-4 h-4"></i></button>
-          <button id="themeSapphire" class="btn-outline w-9 h-9 rounded-xl flex items-center justify-center" title="Royal Sapphire Clean Theme" aria-label="Royal Sapphire Theme"><i data-lucide="gem" class="w-4 h-4"></i></button>
-          <button id="themeNight" class="btn-outline w-9 h-9 rounded-xl flex items-center justify-center" title="Night Tahajjud Dark Theme" aria-label="Night Tahajjud Theme"><i data-lucide="moon" class="w-4 h-4"></i></button>
-          <button id="btnQuickLoadDb" class="btn-accent px-2.5 h-9 rounded-xl text-xs flex items-center gap-1.5" title="Load full 200MB SQLite DB"><i data-lucide="hard-drive-upload" class="w-4 h-4"></i><span class="hidden sm:inline">Load DB</span></button>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button id="themeEmerald" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Emerald Ivory Theme" aria-label="Emerald Ivory Theme"><i data-lucide="leaf" class="w-4 h-4"></i></button>
+          <button id="themeParchment" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Warm Parchment Mushaf Theme" aria-label="Warm Parchment Theme"><i data-lucide="scroll-text" class="w-4 h-4"></i></button>
+          <button id="themeSapphire" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Royal Sapphire Theme" aria-label="Royal Sapphire Theme"><i data-lucide="gem" class="w-4 h-4"></i></button>
+          <button id="themeNight" class="btn-outline w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center" title="Night Tahajjud Dark Theme" aria-label="Night Tahajjud Theme"><i data-lucide="moon" class="w-4 h-4"></i></button>
+          <button id="btnQuickLoadDb" class="btn-accent px-2 sm:px-3 h-8 sm:h-9 rounded-xl text-xs flex items-center gap-1.5" title="Load full 200MB SQLite DB" aria-label="Load SQLite Database"><i data-lucide="hard-drive-upload" class="w-4 h-4"></i><span class="hidden sm:inline">Load DB</span></button>
         </div>
       </header>
 
       <!-- ================= TAB 1: READ ================= -->
-      <section id="tab-read" class="tab-view space-y-3.5">
-        <!-- Resume Reading Banner (Hidden until a last-read position is saved) -->
+      <section id="tab-read" class="tab-view space-y-3">
+        <!-- Resume Reading Banner -->
         <div id="resumeBanner" class="hidden card px-3.5 py-2.5 flex items-center justify-between gap-2" style="background:var(--surface-2);border-color:var(--accent);">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:var(--accent);color:var(--accent-text);"><i data-lucide="bookmark-check" class="w-4 h-4"></i></div>
             <div class="min-w-0">
               <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--accent);">Continue Reading</div>
-              <div id="resumeLabel" class="text-xs font-extrabold truncate">Al-Fatihah 1:1</div>
+              <div id="resumeLabel" class="text-xs font-extrabold truncate">Al-Fatihah — Ayah 1:1</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -478,10 +497,9 @@
 
         <!-- Mobile-First Reader Controls Card -->
         <div class="card p-3 sm:p-3.5 space-y-2.5">
-          <!-- Primary Row: Surah Picker + Juz Jump + Quick Drawer Trigger -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
             <div class="md:col-span-5 flex gap-1.5">
-              <button id="btnOpenSurahPicker" class="btn-outline px-2.5 py-2 rounded-xl text-xs flex items-center gap-1 shrink-0" title="Searchable 114-Surah & 30-Juz Index"><i data-lucide="list-filter" class="w-4 h-4" style="color:var(--accent);"></i><span class="hidden sm:inline">Index</span></button>
+              <button id="btnOpenSurahPicker" class="btn-outline px-2.5 py-2 rounded-xl text-xs flex items-center gap-1 shrink-0" title="Searchable 114-Surah & 30-Juz Index"><i data-lucide="list-filter" class="w-4 h-4" style="color:var(--accent);"></i><span>Index</span></button>
               <select id="surahSelect" aria-label="Select Surah" class="flex-1 min-w-0 rounded-xl px-2.5 py-2 text-sm font-semibold border" style="background:var(--surface);border-color:var(--border);color:var(--text);"></select>
             </div>
             <div class="md:col-span-3">
@@ -489,32 +507,32 @@
             </div>
             <div class="md:col-span-4">
               <div class="grid grid-cols-4 gap-1 p-1 rounded-xl border" style="background:var(--surface-3);border-color:var(--border);">
-                <button id="modeWbw" class="btn-outline py-1.5 px-1.5 rounded-lg text-[11px] border-0 chip-active">WBW Cards</button>
-                <button id="modeFaiq" class="btn-outline py-1.5 px-1.5 rounded-lg text-[11px] border-0">PDF Table</button>
-                <button id="modeParallel" class="btn-outline py-1.5 px-1.5 rounded-lg text-[11px] border-0">Parallel</button>
-                <button id="modeHifz" class="btn-outline py-1.5 px-1.5 rounded-lg text-[11px] border-0">Hifz</button>
+                <button id="modeWbw" class="btn-outline py-1.5 px-1 rounded-lg text-[11px] whitespace-nowrap truncate border-0 chip-active">WBW Cards</button>
+                <button id="modeFaiq" class="btn-outline py-1.5 px-1 rounded-lg text-[11px] whitespace-nowrap truncate border-0">PDF Table</button>
+                <button id="modeParallel" class="btn-outline py-1.5 px-1 rounded-lg text-[11px] whitespace-nowrap truncate border-0">Parallel</button>
+                <button id="modeHifz" class="btn-outline py-1.5 px-1 rounded-lg text-[11px] whitespace-nowrap truncate border-0">Hifz</button>
               </div>
             </div>
           </div>
 
-          <!-- Secondary Compact Action Strip -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--border);">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="toggleLangPanel" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="languages" class="w-3.5 h-3.5"></i><span>Languages</span></button>
-              <button id="toggleTypoPanel" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="type" class="w-3.5 h-3.5"></i><span>Script &amp; Font</span></button>
-              <button id="btnOpenSurahPdf" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>View PDF Scan</span></button>
-              <button id="btnPlaySurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="play-circle" class="w-3.5 h-3.5" style="color:var(--accent);"></i><span>Listen</span></button>
+          <!-- Secondary Compact Scrollable Action Strip -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--border);">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <button id="toggleLangPanel" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="languages" class="w-3.5 h-3.5"></i><span>Languages</span></button>
+              <button id="toggleTypoPanel" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="type" class="w-3.5 h-3.5"></i><span>Script &amp; Font</span></button>
+              <button id="btnOpenSurahPdf" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>View PDF Scan</span></button>
+              <button id="btnPlaySurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shrink-0 whitespace-nowrap"><i data-lucide="play-circle" class="w-3.5 h-3.5" style="color:var(--accent);"></i><span>Listen</span></button>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btnPrevSurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>Prev Page</button>
-              <button id="btnNextSurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5">Next<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnPrevSurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5 whitespace-nowrap"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>Prev</button>
+              <button id="btnNextSurah" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5 whitespace-nowrap">Next<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>
 
           <!-- Collapsible Language Selector with Search -->
           <div id="langPanel" class="hidden pt-2.5 border-t space-y-2.5" style="border-color:var(--border);">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="relative flex-1 min-w-[180px]">
+              <div class="relative flex-1 min-w-[170px]">
                 <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style="color:var(--text-2);"></i>
                 <input id="langFilterInput" type="search" placeholder="Filter translations (Urdu, English, Pashto, Tafsir...)" class="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
               </div>
@@ -565,22 +583,22 @@
         </div>
 
         <!-- Surah Hero Banner -->
-        <div id="surahHero" class="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3" style="background:var(--surface-2);border-color:var(--accent);"></div>
+        <div id="surahHero" class="card p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3" style="background:var(--surface-2);border-color:var(--accent);"></div>
 
         <!-- Reader Feed -->
-        <div id="readerContent" class="space-y-3.5"></div>
+        <div id="readerContent" class="space-y-3"></div>
       </section>
 
       <!-- ================= TAB 2: MUSHAF PDF VIEWER ================= -->
-      <section id="tab-mushaf" class="tab-view hidden space-y-3.5">
-        <div class="card p-3.5 sm:p-4 space-y-3">
+      <section id="tab-mushaf" class="tab-view hidden space-y-3">
+        <div class="card p-3 sm:p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-extrabold">Faiq-ul-Bayan Scanned Mushaf Viewer</h2>
-              <p class="text-xs" style="color:var(--text-2);">All 1,459 PDF pages • Swipe left/right or use arrow keys to turn pages</p>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-extrabold truncate">Faiq-ul-Bayan Scanned Mushaf Viewer</h2>
+              <p class="text-[11px] sm:text-xs" style="color:var(--text-2);">All 1,459 PDF pages • Swipe or use arrow keys to turn pages</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="btnAttachPages" class="btn-accent px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i>Attach pages/ Folder</button>
+              <button id="btnAttachPages" class="btn-accent px-2.5 sm:px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Attach pages/ Folder</span></button>
               <button id="btnZoomOut" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Zoom Out" aria-label="Zoom Out"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
               <button id="btnZoomReset" class="btn-outline px-2 h-8 rounded-lg text-[11px] font-bold" title="Reset Zoom">100%</button>
               <button id="btnZoomIn" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Zoom In" aria-label="Zoom In"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
@@ -588,23 +606,22 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <div class="sm:col-span-6 flex items-center gap-1.5 flex-wrap">
-              <button id="pdfPrevBtn" class="btn-outline px-3 py-2 rounded-xl text-xs flex items-center gap-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Prev</button>
-              <div class="flex items-center gap-1">
-                <input id="pdfPageInput" type="number" min="1" max="1459" value="3" aria-label="PDF Page Number" class="w-16 sm:w-20 rounded-xl px-2 py-1.5 text-sm font-bold border text-center" style="background:var(--surface);border-color:var(--border);color:var(--text);">
-                <span class="text-xs font-semibold" style="color:var(--text-2);">/ 1459</span>
-                <button id="pdfGoBtn" class="btn-accent px-3 py-1.5 rounded-xl text-xs">Go</button>
-              </div>
-              <button id="pdfNextBtn" class="btn-outline px-3 py-2 rounded-xl text-xs flex items-center gap-1">Next Page<i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          <!-- Row 1: Page Step Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="pdfPrevBtn" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5 whitespace-nowrap"><i data-lucide="chevron-left" class="w-4 h-4"></i>Prev Page</button>
+              <input id="pdfPageInput" type="number" min="1" max="1459" value="3" aria-label="PDF Page Number" class="w-16 rounded-xl px-2 py-1.5 text-sm font-bold border text-center" style="background:var(--surface);border-color:var(--border);color:var(--text);">
+              <span class="text-xs font-semibold" style="color:var(--text-2);">/ 1459</span>
+              <button id="pdfGoBtn" class="btn-accent px-2.5 py-1.5 rounded-xl text-xs">Go</button>
+              <button id="pdfNextBtn" class="btn-outline px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-0.5 whitespace-nowrap">Next Page<i data-lucide="chevron-right" class="w-4 h-4"></i></button>
             </div>
-            <div class="sm:col-span-6 flex items-center gap-1.5 flex-wrap sm:justify-end">
-              <select id="mushafSurahJump" aria-label="Jump Mushaf to Surah" class="rounded-xl px-2.5 py-1.5 text-xs font-semibold border max-w-[180px]" style="background:var(--surface);border-color:var(--border);color:var(--text);"></select>
-              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px]" data-page="1">Cover</button>
-              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px]" data-page="3">Fatiha</button>
-              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px]" data-page="99">Ayat Kursi</button>
-              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px]" data-page="1450">Dua Khatm</button>
-              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px]" data-page="1451">Awqaf</button>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+              <select id="mushafSurahJump" aria-label="Jump Mushaf to Surah" class="rounded-xl px-2 py-1.5 text-xs font-semibold border shrink-0 max-w-[155px]" style="background:var(--surface);border-color:var(--border);color:var(--text);"></select>
+              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap" data-page="1">Cover</button>
+              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap" data-page="3">Fatiha</button>
+              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap" data-page="99">Ayat Kursi</button>
+              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap" data-page="1450">Dua Khatm</button>
+              <button class="pdf-quick btn-outline px-2 py-1.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap" data-page="1451">Awqaf</button>
             </div>
           </div>
 
@@ -619,13 +636,13 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div id="mushafScanPane" class="card p-3 flex flex-col items-center justify-start min-h-[340px] overflow-auto">
+          <div id="mushafScanPane" class="card p-3 flex flex-col items-center justify-start min-h-[320px] overflow-auto">
             <img id="pdfScanImg" alt="Scanned Faiq-ul-Bayan Page" class="hidden rounded-lg border cursor-zoom-in" style="border-color:var(--border);width:100%;height:auto;max-width:none;">
             <div id="pdfScanPlaceholder" class="text-center p-6 space-y-2.5 my-auto">
               <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--accent-soft);color:var(--accent);"><i data-lucide="image" class="w-6 h-6"></i></div>
               <p class="text-sm font-bold">Scanned WebP Page Viewer</p>
               <p id="pdfExpectedFilename" class="text-xs font-mono px-2.5 py-1 rounded-lg inline-block" style="background:var(--surface-3);"></p>
-              <p class="text-xs max-w-sm mx-auto" style="color:var(--text-2);">Extract the complete ZIP and tap <strong>Attach pages/ Folder</strong> (or open via a local HTTP server) to view all 1,459 high-resolution WebP scans side-by-side with verbatim text.</p>
+              <p class="text-xs max-w-sm mx-auto" style="color:var(--text-2);">Extract your cropped WebP archive and tap <strong>Attach pages/ Folder</strong> (or serve locally via HTTP) to browse all 1,459 sharp Mushaf scans alongside the synchronized verbatim text.</p>
             </div>
           </div>
           <div id="mushafTextPane" class="space-y-3">
@@ -639,11 +656,11 @@
       </section>
 
       <!-- ================= TAB 3: SEARCH ================= -->
-      <section id="tab-search" class="tab-view hidden space-y-3.5">
-        <div class="card p-4 space-y-3">
+      <section id="tab-search" class="tab-view hidden space-y-3">
+        <div class="card p-3.5 sm:p-4 space-y-3">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color:var(--text-2);"></i>
-            <input id="searchInput" type="search" placeholder="Search Arabic, Urdu (پروردگار), English (Merciful), Verse (2:255), or Surah..." class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
+            <input id="searchInput" type="search" placeholder="Search Arabic, Urdu (پروردگار), English (Merciful), Root (رحم), or Verse (2:255)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap gap-1.5">
@@ -659,12 +676,28 @@
       </section>
 
       <!-- ================= TAB 4: STUDY & HIFZ ================= -->
-      <section id="tab-study" class="tab-view hidden space-y-3.5">
+      <section id="tab-study" class="tab-view hidden space-y-3">
         <div class="card p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-          <button class="study-sub btn-outline py-2 px-2.5 rounded-xl text-xs chip-active" data-sub="khatm">Khatm Tracker (30 Juz)</button>
-          <button class="study-sub btn-outline py-2 px-2.5 rounded-xl text-xs" data-sub="quiz">WBW Meaning Quiz</button>
-          <button class="study-sub btn-outline py-2 px-2.5 rounded-xl text-xs" data-sub="sajdah">15 Sajdahs &amp; 7 Manzils</button>
-          <button class="study-sub btn-outline py-2 px-2.5 rounded-xl text-xs" data-sub="special">Dua-e-Khatm &amp; Awqaf</button>
+          <button class="study-sub btn-outline py-2 px-2 rounded-xl text-xs chip-active" data-sub="khatm">Khatm Tracker (30 Juz)</button>
+          <button class="study-sub btn-outline py-2 px-2 rounded-xl text-xs" data-sub="quiz">WBW Meaning Quiz</button>
+          <button class="study-sub btn-outline py-2 px-2 rounded-xl text-xs" data-sub="sajdah">15 Sajdahs &amp; 7 Manzils</button>
+          <button class="study-sub btn-outline py-2 px-2 rounded-xl text-xs" data-sub="special">Dua-e-Khatm &amp; Awqaf</button>
+        </div>
+
+        <!-- Daily Goal & Hifz Progress Summary -->
+        <div class="card p-3.5 sm:p-4 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl p-2.5 border" style="background:var(--surface-2);border-color:var(--border);">
+            <div id="studyTodayAyat" class="text-base sm:text-lg font-extrabold" style="color:var(--accent);">0 / 20</div>
+            <div class="text-[10px] sm:text-[11px] font-semibold" style="color:var(--text-2);">Today's Ayat Goal</div>
+          </div>
+          <div class="rounded-xl p-2.5 border" style="background:var(--surface-2);border-color:var(--border);">
+            <div id="studyHifzCount" class="text-base sm:text-lg font-extrabold" style="color:var(--accent);">0</div>
+            <div class="text-[10px] sm:text-[11px] font-semibold" style="color:var(--text-2);">Memorized Ayat</div>
+          </div>
+          <div class="rounded-xl p-2.5 border" style="background:var(--surface-2);border-color:var(--border);">
+            <div id="studyStreakVal" class="text-base sm:text-lg font-extrabold" style="color:var(--gold);">1 Day</div>
+            <div class="text-[10px] sm:text-[11px] font-semibold" style="color:var(--text-2);">Reading Streak</div>
+          </div>
         </div>
 
         <!-- Sub: Khatm Tracker -->
@@ -737,12 +770,11 @@
 
       <!-- ================= TAB 5: LIBRARY & OFFLINE DB ================= -->
       <section id="tab-library" class="tab-view hidden space-y-4">
-        <!-- Offline SQLite + WebP Pack Loader -->
         <div class="card p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 class="text-base font-extrabold">Offline SQLite Database &amp; WebP Pack Engine</h2>
-              <p class="text-xs mt-0.5" style="color:var(--text-2);">Load your complete 200.71 MB SQLite database and 1,459 WebP pages folder to unlock 100% offline access to all 6,236 Ayat, 83,749 verbatim Shah Rafi-ud-Deen WBW cells, 62 multilingual editions, and FTS5 search.</p>
+              <p class="text-xs mt-0.5" style="color:var(--text-2);">Load your 200.71 MB SQLite database and cropped 1,459 WebP pages folder for 100% offline access to all 6,236 Ayat, 83,749 verbatim Shah Rafi-ud-Deen WBW cells, 62 multilingual editions, and FTS5 search.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <span id="libModePill" class="text-xs font-bold px-3 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);">Starter Mode</span>
@@ -784,7 +816,6 @@
           <div id="dbLoadProgress" class="hidden text-xs font-semibold px-3 py-2 rounded-xl" style="background:var(--gold-soft);color:var(--gold);"></div>
         </div>
 
-        <!-- Bookmarks & Notes -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="card p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -818,10 +849,13 @@
   </nav>
 </div>
 
+<!-- Scroll-to-Top Floating Button -->
+<button id="scrollTopBtn" class="btn-accent" title="Back to Top" aria-label="Back to Top"><i data-lucide="arrow-up" class="w-5 h-5"></i></button>
+
 <!-- Persistent Floating Audio Player Bar -->
 <div id="audioBar" class="hidden space-y-2">
   <div class="flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2 min-w-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
       <button id="audioPrev" class="btn-outline w-8 h-8 rounded-full flex items-center justify-center shrink-0" title="Previous Ayah" aria-label="Previous Ayah"><i data-lucide="skip-back" class="w-3.5 h-3.5"></i></button>
       <button id="audioPlayPause" class="btn-accent w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="Play or Pause"><i data-lucide="pause" class="w-4 h-4"></i></button>
       <button id="audioNext" class="btn-outline w-8 h-8 rounded-full flex items-center justify-center shrink-0" title="Next Ayah" aria-label="Next Ayah"><i data-lucide="skip-forward" class="w-3.5 h-3.5"></i></button>
@@ -853,7 +887,7 @@
       <button id="surahPickerClose" class="btn-outline w-8 h-8 rounded-xl flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
     <div class="flex flex-wrap gap-2">
-      <div class="relative flex-1 min-w-[180px]">
+      <div class="relative flex-1 min-w-[170px]">
         <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style="color:var(--text-2);"></i>
         <input id="surahPickerSearch" type="search" placeholder="Filter Surah or type 2:255 to jump..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
       </div>
@@ -871,9 +905,12 @@
 <div id="wordSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Word Analysis">
   <div class="sheet-panel space-y-4">
     <div class="sheet-handle"></div>
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <span id="wsLocation" class="text-xs font-extrabold px-2.5 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);">1:1:1</span>
-      <button id="wsClose" class="btn-outline w-8 h-8 rounded-xl flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <div class="flex items-center gap-1.5">
+        <button id="wsPlayAyah" class="btn-outline px-2.5 h-8 rounded-xl text-xs flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i>Listen Ayah</button>
+        <button id="wsClose" class="btn-outline w-8 h-8 rounded-xl flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
     </div>
     <div class="rounded-2xl p-4 text-center space-y-1.5 border" style="background:var(--surface-2);border-color:var(--border);">
       <div id="wsArabic" class="font-ar text-4xl font-bold"></div>
@@ -882,10 +919,10 @@
       <div id="wsEnglishDefault" class="text-sm font-semibold" style="color:var(--text-2);"></div>
     </div>
     <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="rounded-xl p-2.5 border" style="background:var(--surface-3);border-color:var(--border);">
-        <div class="text-[10px] font-bold uppercase" style="color:var(--text-2);">Arabic Root</div>
+      <button id="wsRootBtn" class="rounded-xl p-2.5 border transition-colors hover:border-emerald-600 cursor-pointer" style="background:var(--surface-3);border-color:var(--border);" title="Tap to search all words with this Arabic root">
+        <div class="text-[10px] font-bold uppercase" style="color:var(--text-2);">Arabic Root ↗</div>
         <div id="wsRoot" class="font-ar text-lg font-bold">—</div>
-      </div>
+      </button>
       <div class="rounded-xl p-2.5 border" style="background:var(--surface-3);border-color:var(--border);">
         <div class="text-[10px] font-bold uppercase" style="color:var(--text-2);">Lemma</div>
         <div id="wsLemma" class="font-ar text-lg font-bold">—</div>
@@ -898,6 +935,7 @@
     <div>
       <h4 class="text-xs font-extrabold uppercase tracking-wider mb-2" style="color:var(--text-2);">All 9 Word-by-Word Languages</h4>
       <div id="wsAllLangs" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      <p id="wsDbHint" class="hidden text-[11px] mt-2 text-center" style="color:var(--text-2);">Load your offline SQLite DB in Library to view all 9 WBW languages and full Arabic root morphology for this Surah.</p>
     </div>
   </div>
 </div>
@@ -914,6 +952,19 @@
     <div class="flex justify-end gap-2">
       <button id="noteDeleteBtn" class="btn-outline px-3.5 py-2 rounded-xl text-xs">Delete Note</button>
       <button id="noteSaveBtn" class="btn-accent px-5 py-2 rounded-xl text-xs">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<!-- In-Page Confirmation Modal (Zero native confirm()!) -->
+<div id="confirmSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Confirm Action">
+  <div class="sheet-panel space-y-3 max-w-md">
+    <div class="sheet-handle"></div>
+    <h3 id="confirmTitle" class="text-base font-extrabold">Reset Khatm Progress?</h3>
+    <p id="confirmBody" class="text-xs" style="color:var(--text-2);">This will clear all marked Juz checkmarks in your Khatm tracker. You can re-mark them anytime.</p>
+    <div class="flex justify-end gap-2 pt-1">
+      <button id="confirmCancelBtn" class="btn-outline px-4 py-2 rounded-xl text-xs">Cancel</button>
+      <button id="confirmOkBtn" class="btn-accent px-4 py-2 rounded-xl text-xs" style="background:var(--danger);border-color:var(--danger);color:#FFF;">Confirm Reset</button>
     </div>
   </div>
 </div>
@@ -961,7 +1012,12 @@ const THEME_META_COLORS = {
   night: '#0B1220'
 };
 
-// Safe storage helpers
+function safeIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
 function loadLS(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -972,7 +1028,6 @@ function saveLS(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
 }
 
-// Strip Arabic diacritics for normalized search
 function stripArabicDiacritics(s) {
   return String(s || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 }
@@ -984,13 +1039,18 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 // App State
 const state = {
   tab: 'read',
   theme: loadLS('fb_theme', 'emerald'),
   surah: Number(loadLS('fb_surah', 1)) || 1,
   mode: loadLS('fb_mode', 'wbw'), // wbw | faiq | parallel | hifz
-  script: loadLS('fb_script', 'imlaei'), // indopak | uthmani | imlaei
+  hifzStyle: loadLS('fb_hifz_style', 'first_word'), // first_word | hide_arabic | hide_trans
+  script: loadLS('fb_script', 'imlaei'),
   wbwLang: loadLS('fb_wbw_lang', 'ur'),
   activeLangs: loadLS('fb_active_langs', ['urd_fatehmuhammadja', 'alq_en.sahih', 'urd_abulaalamaududi_la']),
   arSize: Number(loadLS('fb_ar_size', 28)) || 28,
@@ -998,13 +1058,15 @@ const state = {
   reciter: loadLS('fb_reciter', 'ar.alafasy'),
   pdfPage: Number(loadLS('fb_pdf_page', 3)) || 3,
   pdfZoom: 1,
-  mushafPane: 'both', // both | scan | text
+  mushafPane: 'both',
   pdfTableBatchEnd: null,
   bookmarks: loadLS('fb_bookmarks', []),
+  hifzMemorized: loadLS('fb_hifz_ayats', []),
   notes: loadLS('fb_notes', {}),
   khatmJuz: loadLS('fb_khatm_juz', []),
-  lastRead: loadLS('fb_last_read', null), // { surah, ayah, verse_key }
+  lastRead: loadLS('fb_last_read', null),
   streak: loadLS('fb_streak', { count: 1, lastDate: '' }),
+  dailyLog: loadLS('fb_daily_log', { date: '', ayats: [] }),
   searchScope: 'all',
   langFilter: '',
   pickerRevFilter: 'all',
@@ -1016,7 +1078,7 @@ const state = {
   audioAyahId: null,
   audioVerseKey: null,
   audioAutoNext: loadLS('fb_audio_auto', true),
-  audioRepeatMode: 1, // 1 | 3 | 0 (infinity)
+  audioRepeatMode: 1,
   audioRepeatCount: 0,
   audioSpeed: 1.0,
   quizScore: Number(loadLS('fb_quiz_score', 0)) || 0,
@@ -1024,6 +1086,9 @@ const state = {
   quizBest: Number(loadLS('fb_quiz_best', 0)) || 0,
   quizCurrent: null,
   noteEditingKey: null,
+  wsActiveAyah: null,
+  wsActiveRoot: '',
+  confirmCallback: null,
   renderToken: 0
 };
 
@@ -1061,14 +1126,11 @@ function fallbackCopy(text) {
   document.body.removeChild(ta);
 }
 
-// Update daily reading streak
 function updateReadingStreak() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   if (state.streak.lastDate === today) return;
   if (state.streak.lastDate) {
-    const prev = new Date(state.streak.lastDate);
-    const curr = new Date(today);
-    const diffDays = Math.round((curr - prev) / 86400000);
+    const diffDays = Math.round((new Date(today) - new Date(state.streak.lastDate)) / 86400000);
     state.streak.count = diffDays === 1 ? (state.streak.count + 1) : 1;
   } else {
     state.streak.count = 1;
@@ -1077,7 +1139,17 @@ function updateReadingStreak() {
   saveLS('fb_streak', state.streak);
 }
 
-// Apply 60fps CSS font size variables (zero DOM re-render!)
+function trackDailyAyah(vk) {
+  const today = todayKey();
+  if (state.dailyLog.date !== today) {
+    state.dailyLog = { date: today, ayats: [] };
+  }
+  if (vk && !state.dailyLog.ayats.includes(vk)) {
+    state.dailyLog.ayats.push(vk);
+    saveLS('fb_daily_log', state.dailyLog);
+  }
+}
+
 function applyTypographyVars() {
   const root = document.documentElement;
   root.style.setProperty('--ar-size', `${state.arSize}px`);
@@ -1086,7 +1158,6 @@ function applyTypographyVars() {
   root.style.setProperty('--ur-wbw-size', `${Math.max(12, state.urSize - 2)}px`);
 }
 
-// Script selector helper
 function pickAyahArabic(a) {
   const raw = state.script === 'uthmani'
     ? (a.text_uthmani || a.text_imlaei || a.text_indopak)
@@ -1100,7 +1171,6 @@ function pickWordArabic(w) {
   return String(raw || '').replace(/^\uFEFF/, '');
 }
 
-// Modal helpers with scroll lock
 function openSheet(id) {
   const s = el(id);
   if (!s) return;
@@ -1108,14 +1178,20 @@ function openSheet(id) {
   document.body.classList.add('modal-open');
 }
 function closeAllSheets() {
-  ['surahPickerSheet', 'wordSheet', 'noteSheet', 'lightboxOverlay'].forEach(id => {
+  ['surahPickerSheet', 'wordSheet', 'noteSheet', 'confirmSheet', 'lightboxOverlay'].forEach(id => {
     const s = el(id);
     if (s) s.classList.remove('open');
   });
   document.body.classList.remove('modal-open');
 }
 
-// Theme management
+function openConfirm(title, body, cb) {
+  el('confirmTitle').textContent = title;
+  el('confirmBody').textContent = body;
+  state.confirmCallback = cb;
+  openSheet('confirmSheet');
+}
+
 function applyTheme(t) {
   if (!THEME_META_COLORS[t]) t = 'emerald';
   state.theme = t;
@@ -1130,7 +1206,6 @@ function applyTheme(t) {
   });
 }
 
-// Tab switching
 function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll('.tab-view').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
@@ -1142,7 +1217,6 @@ function switchTab(tab) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-// Lookup helpers
 function getSurahMeta(n) {
   return STARTER_DATA.surahs.find(s => s.n === Number(n)) || STARTER_DATA.surahs[0];
 }
@@ -1150,7 +1224,6 @@ function getAvailableEditions() {
   return state.dbEditions || STARTER_DATA.editions_meta;
 }
 
-// Safe SQLite query helper (prevents WASM memory leaks)
 function dbQueryAll(sql, params = []) {
   if (!state.db) return [];
   const stmt = state.db.prepare(sql);
@@ -1164,7 +1237,6 @@ function dbQueryAll(sql, params = []) {
   }
 }
 
-// Load Ayats for a Surah (1. Local SQLite -> 2. Embedded Starter -> 3. Full Paginated Live Quran.com API)
 async function getSurahAyats(surahNum, onProgress) {
   surahNum = Number(surahNum);
   if (state.db) {
@@ -1215,18 +1287,15 @@ async function getSurahAyats(surahNum, onProgress) {
     return ayats.map(a => ({ ...a, tr: trByAyah[a.ayah_id] || {}, words: wByAyah[a.ayah_id] || [], source: 'sqlite' }));
   }
 
-  // Embedded starter check (exact full Surah match)
   const starter = STARTER_DATA.ayats.filter(a => a.surah_number === surahNum);
   const sm = getSurahMeta(surahNum);
   if (starter.length === sm.ac) {
     return starter.map(a => ({ ...a, source: 'starter' }));
   }
 
-  // Live API cache keyed by surah + wbwLang
   const cacheKey = `${surahNum}:${state.wbwLang}`;
   if (state.liveCache[cacheKey]) return state.liveCache[cacheKey];
 
-  // Fetch ALL pages of the Surah from Quran.com v4 public CORS API
   try {
     let page = 1;
     let totalPages = 1;
@@ -1292,7 +1361,6 @@ async function getSurahAyats(surahNum, onProgress) {
   return starter;
 }
 
-// Get verbatim Faiq-ul-Bayan PDF rows for a PDF page
 function getPdfPageData(pg) {
   pg = Number(pg);
   if (state.db) {
@@ -1336,7 +1404,6 @@ function getPdfPageData(pg) {
   };
 }
 
-// Render Continue Reading banner
 function renderResumeBanner() {
   const banner = el('resumeBanner');
   if (!banner) return;
@@ -1353,6 +1420,7 @@ function recordLastRead(surah, ayah, vk) {
   state.lastRead = { surah: Number(surah), ayah: Number(ayah), verse_key: vk };
   saveLS('fb_last_read', state.lastRead);
   updateReadingStreak();
+  trackDailyAyah(vk);
 }
 
 // Render Surah Hero & Reader
@@ -1366,14 +1434,16 @@ async function renderReader(targetVerseKey = null) {
   el('btnPrevSurah').style.opacity = sm.n <= 1 ? '0.45' : '1';
   el('btnNextSurah').style.opacity = sm.n >= 114 ? '0.45' : '1';
 
+  const surahMemCount = state.hifzMemorized.filter(k => Number(k.split(':')[0]) === sm.n).length;
   el('surahHero').innerHTML = `
     <div class="min-w-0">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="ayah-badge">${sm.n}</span>
-        <h2 class="text-lg sm:text-xl font-extrabold">${escapeHtml(sm.en)}</h2>
-        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border" style="background:var(--surface);border-color:var(--border);color:var(--text-2);">${escapeHtml(sm.mean)}</span>
+        <h2 class="text-base sm:text-xl font-extrabold">${escapeHtml(sm.en)}</h2>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border" style="background:var(--surface);border-color:var(--border);color:var(--text-2);">${escapeHtml(sm.mean)}</span>
+        ${surahMemCount > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:var(--accent);color:var(--accent-text);">Hifz ${surahMemCount}/${sm.ac}</span>` : ''}
       </div>
-      <div class="text-xs font-semibold mt-1.5 flex flex-wrap gap-x-3 gap-y-1" style="color:var(--text-2);">
+      <div class="text-[11px] sm:text-xs font-semibold mt-1.5 flex flex-wrap gap-x-3 gap-y-1" style="color:var(--text-2);">
         <span>${sm.rev === 'makkah' ? 'Makki' : 'Madani'}</span>
         <span>${sm.ac} Ayat</span>
         <span>${sm.wc.toLocaleString()} Words</span>
@@ -1388,20 +1458,18 @@ async function renderReader(targetVerseKey = null) {
   const container = el('readerContent');
   container.innerHTML = `<div class="card p-8 text-center text-sm font-semibold" style="color:var(--text-2);">Loading Surah ${escapeHtml(sm.en)}...</div>`;
 
-  // Mode: Verbatim Faiq-ul-Bayan PDF Table (Paginated 5 pages per batch so long Surahs stay 60fps!)
   if (state.mode === 'faiq') {
     state.pdfTableBatchEnd = Math.min(sm.pe, sm.ps + 4);
     renderPdfTablePages(sm, sm.ps, state.pdfTableBatchEnd, false);
     return;
   }
 
-  // Modes: WBW Cards, Parallel Multilingual, or Hifz
   const ayats = await getSurahAyats(sm.n, msg => {
     if (myToken === state.renderToken) {
       container.innerHTML = `<div class="card p-8 text-center text-sm font-semibold" style="color:var(--text-2);">${escapeHtml(msg)}</div>`;
     }
   });
-  if (myToken !== state.renderToken) return; // stale async race guard!
+  if (myToken !== state.renderToken) return;
 
   if (!ayats || !ayats.length) {
     container.innerHTML = `<div class="card p-6 text-center space-y-2">
@@ -1420,8 +1488,13 @@ async function renderReader(targetVerseKey = null) {
     html += `<div class="card p-3.5 text-center font-ar text-2xl sm:text-3xl font-bold" style="color:var(--accent);">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
   }
   if (state.mode === 'hifz') {
-    html += `<div class="card px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent);">
-      <span><strong>Hifz Memorization Mode:</strong> Arabic &amp; translations are blurred. Tap any blurred text to reveal or hide it.</span>
+    html += `<div class="card px-3.5 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent);">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <strong>Hifz Studio:</strong>
+        <button class="hifz-style-btn btn-outline px-2 py-1 rounded-lg text-[11px] ${state.hifzStyle === 'first_word' ? 'chip-active' : ''}" data-hstyle="first_word">First-Word Hint</button>
+        <button class="hifz-style-btn btn-outline px-2 py-1 rounded-lg text-[11px] ${state.hifzStyle === 'hide_arabic' ? 'chip-active' : ''}" data-hstyle="hide_arabic">Hide Arabic</button>
+        <button class="hifz-style-btn btn-outline px-2 py-1 rounded-lg text-[11px] ${state.hifzStyle === 'hide_trans' ? 'chip-active' : ''}" data-hstyle="hide_trans">Hide Meaning</button>
+      </div>
       <button id="btnRevealAllHifz" class="btn-accent px-3 py-1 rounded-lg text-[11px]">Reveal / Hide All</button>
     </div>`;
   }
@@ -1437,6 +1510,7 @@ async function renderReader(targetVerseKey = null) {
 
   ayats.forEach(a => {
     const isBm = state.bookmarks.includes(a.verse_key);
+    const isMem = state.hifzMemorized.includes(a.verse_key);
     const noteTxt = state.notes[a.verse_key] || '';
     const arText = pickAyahArabic(a);
     const isPlaying = state.audioVerseKey === a.verse_key;
@@ -1462,11 +1536,21 @@ async function renderReader(targetVerseKey = null) {
           <div class="wbw-grid">${cells}</div>
         </div>
       `;
+    } else if (isHifz && state.hifzStyle === 'first_word') {
+      const parts = arText.trim().split(/\s+/);
+      const firstW = parts[0] || '';
+      const restW = parts.slice(1).join(' ');
+      bodyHtml = `<div class="font-ar ar-dynamic text-right px-1 pb-3 border-b" style="border-color:var(--border);">
+        <span style="color:var(--accent);">${escapeHtml(firstW)}</span>
+        ${restW ? ` <span class="hifz-masked">${escapeHtml(restW)}</span>` : ''}
+      </div>`;
     } else {
-      bodyHtml = `<div class="font-ar ar-dynamic text-right px-1 pb-3 border-b ${isHifz ? 'hifz-masked' : ''}" style="border-color:var(--border);">${escapeHtml(arText)}</div>`;
+      const maskAr = isHifz && state.hifzStyle === 'hide_arabic';
+      bodyHtml = `<div class="font-ar ar-dynamic text-right px-1 pb-3 border-b ${maskAr ? 'hifz-masked' : ''}" style="border-color:var(--border);">${escapeHtml(arText)}</div>`;
     }
 
     const trSlugs = state.activeLangs.length ? state.activeLangs : ['urd_fatehmuhammadja', 'alq_en.sahih'];
+    const maskTrans = isHifz && (state.hifzStyle === 'hide_trans' || state.hifzStyle === 'first_word');
     const trBlocks = trSlugs.map(slug => {
       let txt = (a.tr && a.tr[slug]) || '';
       if (!txt && slug === 'urd_fatehmuhammadja') txt = a.urdu_jalandhari_default || '';
@@ -1477,24 +1561,25 @@ async function renderReader(targetVerseKey = null) {
       const isRtl = ['ur', 'urd', 'ar', 'ara', 'pus', 'snd', 'fas', 'kur', 'uig'].includes((em.language_code || '').split('_')[0]) || slug.startsWith('urd_f') || slug.startsWith('urd_m') || slug.startsWith('pus_') || slug.startsWith('snd_') || slug.startsWith('fas_') || slug.startsWith('ara_k') || slug.startsWith('ara_j');
       return `<div class="rounded-xl px-3.5 py-2.5 border" style="background:var(--surface-3);border-color:var(--border);">
         <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:var(--accent);">${escapeHtml(em.language_name)}${em.author ? ' — ' + escapeHtml(em.author) : ''}</div>
-        <div class="${isRtl ? 'font-ur text-right' : 'text-left'} ur-dynamic ${isHifz ? 'hifz-masked' : ''}" style="line-height:${isRtl ? '1.95' : '1.6'};">${escapeHtml(txt)}</div>
+        <div class="${isRtl ? 'font-ur text-right' : 'text-left'} ur-dynamic ${maskTrans ? 'hifz-masked' : ''}" style="line-height:${isRtl ? '1.95' : '1.6'};">${escapeHtml(txt)}</div>
       </div>`;
     }).filter(Boolean).join('');
 
     html += `<article class="card p-3.5 sm:p-4 space-y-3 ${isPlaying ? 'ayah-highlight' : ''}" data-ayah-card="${escapeHtml(a.verse_key)}">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--border);">
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <span class="ayah-badge">${escapeHtml(a.verse_key)}</span>
-          <span class="text-[11px] font-semibold" style="color:var(--text-2);">Juz ${a.juz_number} • Manzil ${a.manzil_number} • PDF p.${a.pdf_page_start}</span>
+          <span class="text-[11px] font-semibold" style="color:var(--text-2);">Juz ${a.juz_number} • p.${a.pdf_page_start}</span>
           ${a.sajdah_number ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:var(--gold-soft);color:var(--gold);">Sajdah #${a.sajdah_number}</span>` : ''}
         </div>
         <div class="flex items-center gap-1">
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-play ${isPlaying ? 'chip-active' : ''}" data-aid="${a.ayah_id}" data-vk="${escapeHtml(a.verse_key)}" title="Play Recitation" aria-label="Play Recitation"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-pdf" data-page="${a.pdf_page_start}" title="Open Scanned PDF Page ${a.pdf_page_start}" aria-label="Open PDF Scan"><i data-lucide="file-image" class="w-4 h-4"></i></button>
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-bm ${isBm ? 'chip-active' : ''}" data-vk="${escapeHtml(a.verse_key)}" title="Bookmark Ayah" aria-label="Bookmark Ayah"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-note ${noteTxt ? 'chip-active' : ''}" data-vk="${escapeHtml(a.verse_key)}" title="Add/Edit Note" aria-label="Study Note"><i data-lucide="sticky-note" class="w-4 h-4"></i></button>
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-share" data-vk="${escapeHtml(a.verse_key)}" title="Share Ayah" aria-label="Share Ayah"><i data-lucide="share-2" class="w-4 h-4"></i></button>
-          <button class="btn-outline w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center ayah-copy" data-vk="${escapeHtml(a.verse_key)}" title="Copy Ayah" aria-label="Copy Ayah"><i data-lucide="copy" class="w-4 h-4"></i></button>
+          ${isHifz ? `<button class="btn-outline px-2 h-8 rounded-lg text-[10px] font-bold ayah-mem ${isMem ? 'chip-active' : ''}" data-vk="${escapeHtml(a.verse_key)}" title="Mark Memorized">${isMem ? 'Memorized ✓' : 'Hifz ✓'}</button>` : ''}
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-play ${isPlaying ? 'chip-active' : ''}" data-aid="${a.ayah_id}" data-vk="${escapeHtml(a.verse_key)}" title="Play Recitation" aria-label="Play Recitation"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-pdf" data-page="${a.pdf_page_start}" title="Open PDF Scan p.${a.pdf_page_start}" aria-label="Open PDF Scan"><i data-lucide="file-image" class="w-4 h-4"></i></button>
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-bm ${isBm ? 'chip-active' : ''}" data-vk="${escapeHtml(a.verse_key)}" title="Bookmark Ayah" aria-label="Bookmark Ayah"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-note ${noteTxt ? 'chip-active' : ''}" data-vk="${escapeHtml(a.verse_key)}" title="Study Note" aria-label="Study Note"><i data-lucide="sticky-note" class="w-4 h-4"></i></button>
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-share" data-vk="${escapeHtml(a.verse_key)}" title="Share Ayah" aria-label="Share Ayah"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+          <button class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center ayah-copy" data-vk="${escapeHtml(a.verse_key)}" title="Copy Ayah" aria-label="Copy Ayah"><i data-lucide="copy" class="w-4 h-4"></i></button>
         </div>
       </div>
       ${bodyHtml}
@@ -1508,9 +1593,8 @@ async function renderReader(targetVerseKey = null) {
 
   container.innerHTML = html;
   window.__currentAyats = ayats;
-  lucide.createIcons();
+  safeIcons();
 
-  // Record last read & scroll to target Ayah if requested
   if (targetVerseKey) {
     const targetCard = container.querySelector(`[data-ayah-card="${CSS.escape(targetVerseKey)}"]`);
     if (targetCard) {
@@ -1527,7 +1611,6 @@ async function renderReader(targetVerseKey = null) {
   }
 }
 
-// Paginated PDF Table renderer (prevents freezing mobile on 113-page Surahs!)
 function renderPdfTablePages(sm, fromPg, toPg, append) {
   const container = el('readerContent');
   let html = '';
@@ -1565,7 +1648,7 @@ function renderPdfTablePages(sm, fromPg, toPg, append) {
       renderPdfTablePages(sm, nextFrom, state.pdfTableBatchEnd, true);
     });
   }
-  lucide.createIcons();
+  safeIcons();
 }
 
 function renderPdfRowsCardHtml(pg, pd) {
@@ -1599,12 +1682,15 @@ function renderPdfRowsCardHtml(pg, pd) {
   </div>`;
 }
 
-// Word Morphology Bottom Sheet
+// Word Morphology Bottom Sheet (with Click-to-Search Root & Listen Ayah!)
 function openWordSheet(vk, loc) {
   const ay = (window.__currentAyats || []).find(a => a.verse_key === vk);
   if (!ay) return;
   const w = (ay.words || []).find(x => x.loc === loc);
   if (!w) return;
+  state.wsActiveAyah = ay;
+  state.wsActiveRoot = w.rt || '';
+
   el('wsLocation').textContent = `Word ${w.loc}`;
   el('wsArabic').textContent = pickWordArabic(w);
   el('wsTranslit').textContent = w.tl || '—';
@@ -1615,6 +1701,8 @@ function openWordSheet(vk, loc) {
   el('wsPos').textContent = w.pos || '—';
 
   const langs = w.langs || { ur: w.ur, en: w.en };
+  const populatedCount = Object.values(langs).filter(Boolean).length;
+  el('wsDbHint').classList.toggle('hidden', populatedCount >= 5 || Boolean(state.db));
   el('wsAllLangs').innerHTML = Object.entries(WBW_LANG_NATIVE).map(([code, label]) => {
     const val = langs[code] || '—';
     const isRtl = ['ur', 'fa'].includes(code);
@@ -1626,7 +1714,6 @@ function openWordSheet(vk, loc) {
   openSheet('wordSheet');
 }
 
-// Full-Featured Audio Player (5 Qaris, Auto-Next, Repeat for Hifz, Speed, Scrubber)
 function highlightPlayingAyah(vk) {
   document.querySelectorAll('[data-ayah-card]').forEach(c => c.classList.remove('ayah-highlight'));
   document.querySelectorAll('.ayah-play').forEach(b => b.classList.remove('chip-active'));
@@ -1640,19 +1727,21 @@ function highlightPlayingAyah(vk) {
   }
 }
 
-function playAyahAudio(ayahId, vk) {
+function playAyahAudio(ayahId, vk, bitrate = 128) {
   const audio = el('quranAudio');
   ayahId = Number(ayahId);
-  if (state.audioAyahId === ayahId && !audio.paused) {
+  if (!ayahId) { showToast('Audio ID unavailable for this Ayah'); return; }
+  if (state.audioAyahId === ayahId && !audio.paused && bitrate === 128) {
     audio.pause();
     el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
-    lucide.createIcons();
+    safeIcons();
     return;
   }
   state.audioAyahId = ayahId;
   state.audioVerseKey = vk;
   state.audioRepeatCount = 0;
-  audio.src = `https://cdn.islamic.network/quran/audio/128/${state.reciter}/${ayahId}.mp3`;
+  audio.dataset.bitrate = String(bitrate);
+  audio.src = `https://cdn.islamic.network/quran/audio/${bitrate}/${state.reciter}/${ayahId}.mp3`;
   audio.playbackRate = state.audioSpeed;
   el('audioBar').classList.remove('hidden');
   document.body.classList.add('audio-open');
@@ -1660,11 +1749,15 @@ function playAyahAudio(ayahId, vk) {
   el('audioSub').textContent = `Ayah ${vk} • Reciting...`;
   el('audioPlayPause').innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i>';
   highlightPlayingAyah(vk);
-  lucide.createIcons();
+  safeIcons();
   audio.play().catch(() => {
-    el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
-    lucide.createIcons();
-    showToast('Audio stream unavailable offline');
+    if (bitrate === 128) {
+      playAyahAudio(ayahId, vk, 64);
+    } else {
+      el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
+      safeIcons();
+      showToast('Audio stream unavailable offline');
+    }
   });
 }
 
@@ -1678,11 +1771,10 @@ function stepAudioAyah(delta) {
     playAyahAudio(nxt.ayah_id, nxt.verse_key);
   } else {
     el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
-    lucide.createIcons();
+    safeIcons();
   }
 }
 
-// Tab 2: Mushaf PDF Page Viewer
 function applyMushafPaneMode() {
   const scanPane = el('mushafScanPane');
   const textPane = el('mushafTextPane');
@@ -1715,7 +1807,6 @@ function renderPdfPage(pg) {
     <span>${m.start_verse_key ? `Ayat ${m.start_verse_key} – ${m.end_verse_key}` : fname}</span>
   `;
 
-  // Image display: check attached folder blob first; only probe relative path when served on real localhost/http host
   const img = el('pdfScanImg');
   const ph = el('pdfScanPlaceholder');
   const blobUrl = state.webpBlobs[fname] || state.webpBlobs[`p${String(pg).padStart(4,'0')}.webp`];
@@ -1733,13 +1824,11 @@ function renderPdfPage(pg) {
     ph.classList.remove('hidden');
   }
 
-  // Update lightbox if open
   if (el('lightboxOverlay').classList.contains('open')) {
     el('lightboxTitle').textContent = `Faiq-ul-Bayan PDF Page ${pg}`;
     if (blobUrl) el('lightboxImg').src = blobUrl;
   }
 
-  // Synchronized Verbatim Text
   const vBox = el('pdfVerbatimRows');
   if (pd.special) {
     vBox.innerHTML = `<div class="card p-4 space-y-2">
@@ -1756,17 +1845,16 @@ function renderPdfPage(pg) {
       <button class="btn-accent px-4 py-2 rounded-xl text-xs" onclick="switchTab('library')">Load Offline SQLite DB</button>
     </div>`;
   }
-  lucide.createIcons();
+  safeIcons();
 }
 
-// Tab 3: Search (Direct Verse Jump + Normalized Arabic + FTS5 + LIKE Fallback)
 function runSearch() {
   const q = (el('searchInput').value || '').trim();
   const out = el('searchResults');
   if (!q) {
     el('searchCountLabel').textContent = state.db ? 'Full FTS5 SQLite Search Ready (6,236 Ayat & 83,749 WBW)' : 'Searching Starter Corpus & 114 Surahs';
     out.innerHTML = `<div class="card p-5 text-center text-xs font-semibold space-y-2" style="color:var(--text-2);">
-      <div>Try searching a word, root, Surah name, or exact verse reference:</div>
+      <div>Try searching a word, Arabic root, Surah name, or exact verse reference:</div>
       <div class="flex flex-wrap justify-center gap-1.5">
         <button class="btn-outline px-3 py-1 rounded-full text-xs" onclick="quickSearch('پروردگار')">پروردگار</button>
         <button class="btn-outline px-3 py-1 rounded-full text-xs" onclick="quickSearch('Merciful')">Merciful</button>
@@ -1782,7 +1870,6 @@ function runSearch() {
   const ql = q.toLowerCase();
   const qNorm = stripArabicDiacritics(q);
 
-  // Direct Verse Key Jump (e.g., 2:255, 1:1)
   const vkMatch = q.match(/^(\d{1,3})\s*[:\-]\s*(\d{1,3})$/);
   if (vkMatch) {
     const sNum = Number(vkMatch[1]);
@@ -1800,7 +1887,6 @@ function runSearch() {
     }
   }
 
-  // Surahs
   if (state.searchScope === 'all' || state.searchScope === 'surahs') {
     STARTER_DATA.surahs.forEach(s => {
       if (s.en.toLowerCase().includes(ql) || s.mean.toLowerCase().includes(ql) || stripArabicDiacritics(s.ar).includes(qNorm) || (s.ur && s.ur.includes(q)) || String(s.n) === q) {
@@ -1809,7 +1895,6 @@ function runSearch() {
     });
   }
 
-  // Ayat
   if (state.searchScope === 'all' || state.searchScope === 'ayats') {
     if (state.db) {
       let rows = [];
@@ -1836,12 +1921,16 @@ function runSearch() {
     }
   }
 
-  // Word-by-Word
   if (state.searchScope === 'all' || state.searchScope === 'wbw') {
     if (state.db) {
       let rows = [];
       const safe = q.replace(/["'*():]/g, ' ').trim();
       if (safe) {
+        try {
+          // Also match Arabic root directly in words table!
+          const rootRows = dbQueryAll(`SELECT surah_number, ayah_number, verse_key, location, text_imlaei, text_indopak, urdu_wbw_default, english_wbw, root_arabic FROM words WHERE root_arabic = ? LIMIT 20`, [qNorm]);
+          rootRows.forEach(r => results.push({ type: 'Root Match', title: `Word ${r.location} • Root ${r.root_arabic}`, ar: r.text_imlaei || r.text_indopak, ur: r.urdu_wbw_default, en: r.english_wbw, surah: r.surah_number, ayah: r.ayah_number, vk: r.verse_key }));
+        } catch (e) {}
         try {
           rows = dbQueryAll(`SELECT pdf_page, arabic_cell, urdu_shah_rafi_ud_deen FROM fts_pdf_wbw WHERE fts_pdf_wbw MATCH ? LIMIT 25`, [`"${safe}"`]);
         } catch (e) {}
@@ -1869,7 +1958,7 @@ function runSearch() {
     out.innerHTML = `<div class="card p-6 text-center text-xs font-semibold" style="color:var(--text-2);">No matches found for "${escapeHtml(q)}".</div>`;
     return;
   }
-  out.innerHTML = results.slice(0, 40).map(r => {
+  out.innerHTML = results.slice(0, 45).map(r => {
     const action = r.page
       ? `openPdfPage(${r.page})`
       : (r.vk ? `jumpToAyah(${r.surah}, '${escapeHtml(r.vk)}')` : `jumpToSurah(${r.surah})`);
@@ -1889,22 +1978,22 @@ function runSearch() {
 window.quickSearch = function(term) { el('searchInput').value = term; runSearch(); };
 window.jumpToSurah = function(s) {
   state.surah = Number(s);
-  if (state.mode === 'faiq') state.mode = 'wbw';
+  if (state.mode === 'faiq') { state.mode = 'wbw'; saveLS('fb_mode', 'wbw'); }
   syncModeBtns();
   switchTab('read');
   renderReader();
 };
 window.jumpToAyah = function(s, vk) {
   state.surah = Number(s);
-  if (state.mode === 'faiq') state.mode = 'wbw';
+  if (state.mode === 'faiq') { state.mode = 'wbw'; saveLS('fb_mode', 'wbw'); }
   syncModeBtns();
   switchTab('read');
   renderReader(vk);
 };
 window.openPdfPage = function(p) { state.pdfPage = Number(p); switchTab('mushaf'); };
 window.switchTab = switchTab;
+window.closeAllSheets = closeAllSheets;
 
-// Searchable Surah Picker Bottom Sheet
 function renderSurahPickerList() {
   const q = (el('surahPickerSearch').value || '').trim().toLowerCase();
   const qNorm = stripArabicDiacritics(q);
@@ -1940,10 +2029,13 @@ function renderSurahPickerList() {
   `).join('');
   el('surahPickerList').innerHTML = html || `<div class="col-span-full text-center text-xs py-6" style="color:var(--text-2);">No matching Surah found.</div>`;
 }
-window.closeAllSheets = closeAllSheets;
 
-// Tab 4: Study & Hifz
 function renderStudyTab() {
+  const todayCount = state.dailyLog.date === todayKey() ? state.dailyLog.ayats.length : 0;
+  el('studyTodayAyat').textContent = `${todayCount} / 20`;
+  el('studyHifzCount').textContent = String(state.hifzMemorized.length);
+  el('studyStreakVal').textContent = `${state.streak.count} Day${state.streak.count === 1 ? '' : 's'}`;
+
   const doneCount = state.khatmJuz.length;
   const pct = Math.round((doneCount / 30) * 100);
   el('khatmPct').textContent = `${pct}%`;
@@ -2002,9 +2094,7 @@ function renderStudyTab() {
           <h3 class="text-sm font-extrabold">${escapeHtml(sp.title_english)}</h3>
           <div class="font-ur text-base font-bold" style="color:var(--accent);">${escapeHtml(sp.title_urdu)}</div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button class="btn-outline px-2.5 py-1 rounded-lg text-[11px]" onclick="openPdfPage(${sp.pdf_page})">PDF p.${sp.pdf_page}</button>
-        </div>
+        <button class="btn-outline px-2.5 py-1 rounded-lg text-[11px]" onclick="openPdfPage(${sp.pdf_page})">PDF p.${sp.pdf_page}</button>
       </div>
       <div class="font-ur ur-dynamic whitespace-pre-wrap leading-loose p-3 rounded-xl border" style="background:var(--surface-2);border-color:var(--border);">${escapeHtml(sp.text)}</div>
     </div>`).join('');
@@ -2022,7 +2112,6 @@ window.toggleJuzDone = function(n) {
   renderStudyTab();
 };
 
-// WBW Quiz (Safe infinite-loop guard + full SQLite pool when DB loaded!)
 function loadNextQuizWord() {
   let pool = [];
   if (state.db) {
@@ -2066,7 +2155,6 @@ function loadNextQuizWord() {
   `).join('');
 }
 
-// Tab 5: Library
 function renderLibraryTab() {
   el('libStreakStat').textContent = `${state.streak.count} Day${state.streak.count === 1 ? '' : 's'}`;
   el('webpCountPill').textContent = `${state.webpCount.toLocaleString()} WebP Attached`;
@@ -2118,7 +2206,6 @@ window.openNoteModal = function(vk) {
   openSheet('noteSheet');
 };
 
-// Render Language Checkboxes with Search Filter
 function renderLangCheckboxes() {
   const eds = getAvailableEditions();
   const q = (state.langFilter || '').trim().toLowerCase();
@@ -2131,10 +2218,14 @@ function renderLangCheckboxes() {
   }).join('') || `<span class="text-xs" style="color:var(--text-2);">No matching translation edition.</span>`;
 }
 
-// Local SQLite Loader (sql.js WASM)
 async function loadSqliteFile(file) {
   const prog = el('dbLoadProgress');
   prog.classList.remove('hidden');
+  if (typeof initSqlJs !== 'function') {
+    prog.textContent = 'WebAssembly SQLite engine (sql.js) requires an initial internet load to fetch the WASM runtime.';
+    showToast('SQLite WASM runtime unavailable offline');
+    return;
+  }
   prog.textContent = `Loading ${file.name} (${(file.size / 1048576).toFixed(1)} MB) into WebAssembly SQLite engine...`;
   try {
     const SQL = await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
@@ -2157,7 +2248,6 @@ async function loadSqliteFile(file) {
   }
 }
 
-// Local WebP Folder Attacher (revokes old blob URLs cleanly)
 function attachWebpFiles(fileList) {
   Object.values(state.webpBlobs).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
   state.webpBlobs = {};
@@ -2174,7 +2264,6 @@ function attachWebpFiles(fileList) {
   if (state.tab === 'mushaf') renderPdfPage(state.pdfPage);
 }
 
-// Sync mode & script buttons
 function syncModeBtns() {
   el('modeWbw').classList.toggle('chip-active', state.mode === 'wbw');
   el('modeFaiq').classList.toggle('chip-active', state.mode === 'faiq');
@@ -2185,12 +2274,10 @@ function syncScriptBtns() {
   document.querySelectorAll('.script-btn').forEach(x => x.classList.toggle('chip-active', x.dataset.script === state.script));
 }
 
-// Init UI & Event Listeners
 function init() {
   updateReadingStreak();
   applyTypographyVars();
 
-  // Populate Surah & Juz selectors
   const surahOpts = STARTER_DATA.surahs.map(s =>
     `<option value="${s.n}">${s.n}. ${escapeHtml(s.en)} — ${escapeHtml(s.ar)} (${s.ac})</option>`
   ).join('');
@@ -2215,23 +2302,25 @@ function init() {
   renderLangCheckboxes();
   renderResumeBanner();
 
-  // Nav buttons
+  // Scroll-to-Top FAB visibility
+  window.addEventListener('scroll', () => {
+    el('scrollTopBtn').classList.toggle('visible', window.scrollY > 420);
+  }, { passive: true });
+  el('scrollTopBtn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
   document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
-  // Theme buttons
   el('themeEmerald').addEventListener('click', () => applyTheme('emerald'));
   el('themeParchment').addEventListener('click', () => applyTheme('parchment'));
   el('themeSapphire').addEventListener('click', () => applyTheme('sapphire'));
   el('themeNight').addEventListener('click', () => applyTheme('night'));
   el('btnQuickLoadDb').addEventListener('click', () => switchTab('library'));
 
-  // Resume banner
   el('btnResumeRead').addEventListener('click', () => {
     if (state.lastRead) jumpToAyah(state.lastRead.surah, state.lastRead.verse_key);
   });
   el('btnDismissResume').addEventListener('click', () => el('resumeBanner').classList.add('hidden'));
 
-  // Surah Picker Sheet
   el('btnOpenSurahPicker').addEventListener('click', () => {
     el('surahPickerSearch').value = '';
     renderSurahPickerList();
@@ -2247,7 +2336,6 @@ function init() {
     renderSurahPickerList();
   }));
 
-  // Reader controls
   el('surahSelect').addEventListener('change', e => { state.surah = Number(e.target.value); renderReader(); });
   el('juzJumpSelect').addEventListener('change', e => {
     const v = e.target.value;
@@ -2303,7 +2391,6 @@ function init() {
     renderReader();
   }));
 
-  // 60fps CSS-variable Font Sliders (no DOM re-render!)
   el('arSizeSlider').addEventListener('input', e => {
     state.arSize = Number(e.target.value);
     el('arSizeVal').textContent = `${state.arSize}px`;
@@ -2319,6 +2406,13 @@ function init() {
 
   // Delegated reader clicks
   el('readerContent').addEventListener('click', e => {
+    const hStyle = e.target.closest('.hifz-style-btn');
+    if (hStyle) {
+      state.hifzStyle = hStyle.dataset.hstyle;
+      saveLS('fb_hifz_style', state.hifzStyle);
+      renderReader();
+      return;
+    }
     const revealAll = e.target.closest('#btnRevealAllHifz');
     if (revealAll) {
       const masked = el('readerContent').querySelectorAll('.hifz-masked');
@@ -2328,6 +2422,22 @@ function init() {
     }
     const hifzEl = e.target.closest('.hifz-masked');
     if (hifzEl) { hifzEl.classList.toggle('revealed'); return; }
+    const memBtn = e.target.closest('.ayah-mem');
+    if (memBtn) {
+      const vk = memBtn.dataset.vk;
+      if (state.hifzMemorized.includes(vk)) {
+        state.hifzMemorized = state.hifzMemorized.filter(x => x !== vk);
+        memBtn.classList.remove('chip-active');
+        memBtn.textContent = 'Hifz ✓';
+      } else {
+        state.hifzMemorized.push(vk);
+        memBtn.classList.add('chip-active');
+        memBtn.textContent = 'Memorized ✓';
+        showToast(`Marked Ayah ${vk} memorized!`);
+      }
+      saveLS('fb_hifz_ayats', state.hifzMemorized);
+      return;
+    }
     const wc = e.target.closest('.wbw-cell');
     if (wc) { openWordSheet(wc.dataset.vk, wc.dataset.loc); return; }
     const play = e.target.closest('.ayah-play');
@@ -2341,6 +2451,9 @@ function init() {
       else { state.bookmarks.push(vk); showToast(`Bookmarked Ayah ${vk}`); }
       saveLS('fb_bookmarks', state.bookmarks);
       bm.classList.toggle('chip-active');
+      const parts = vk.split(':');
+      recordLastRead(parts[0], parts[1], vk);
+      renderResumeBanner();
       return;
     }
     const nt = e.target.closest('.ayah-note');
@@ -2362,6 +2475,19 @@ function init() {
     }
   });
 
+  // Word Sheet Root Search & Ayah Audio
+  el('wsRootBtn').addEventListener('click', () => {
+    if (!state.wsActiveRoot) { showToast('No Arabic root available for this word'); return; }
+    const rt = state.wsActiveRoot;
+    closeAllSheets();
+    switchTab('search');
+    el('searchInput').value = rt;
+    runSearch();
+  });
+  el('wsPlayAyah').addEventListener('click', () => {
+    if (state.wsActiveAyah) playAyahAudio(state.wsActiveAyah.ayah_id, state.wsActiveAyah.verse_key);
+  });
+
   // Floating Audio Player Events
   const audio = el('quranAudio');
   audio.addEventListener('timeupdate', () => {
@@ -2372,26 +2498,27 @@ function init() {
   });
   audio.addEventListener('ended', () => {
     if (state.audioRepeatMode === 0) {
-      audio.currentTime = 0; audio.play(); return;
+      audio.currentTime = 0; audio.play().catch(() => {}); return;
     }
     if (state.audioRepeatMode === 3 && state.audioRepeatCount < 2) {
       state.audioRepeatCount++;
-      audio.currentTime = 0; audio.play(); return;
+      audio.currentTime = 0; audio.play().catch(() => {}); return;
     }
     if (state.audioAutoNext) {
       stepAudioAyah(1);
     } else {
       el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
-      lucide.createIcons();
+      safeIcons();
     }
   });
   el('audioSeek').addEventListener('input', e => {
     if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
   });
   el('audioPlayPause').addEventListener('click', () => {
+    if (!audio.src) return;
     if (audio.paused) { audio.play().catch(() => {}); el('audioPlayPause').innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i>'; }
     else { audio.pause(); el('audioPlayPause').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>'; }
-    lucide.createIcons();
+    safeIcons();
   });
   el('audioPrev').addEventListener('click', () => stepAudioAyah(-1));
   el('audioNext').addEventListener('click', () => stepAudioAyah(1));
@@ -2447,7 +2574,6 @@ function init() {
   el('lbPrev').addEventListener('click', () => renderPdfPage(state.pdfPage - 1));
   el('lbNext').addEventListener('click', () => renderPdfPage(state.pdfPage + 1));
 
-  // Touch swipe on Mushaf scan pane
   let touchStartX = 0;
   el('mushafScanPane').addEventListener('touchstart', e => { if (e.touches.length === 1) touchStartX = e.touches[0].clientX; }, { passive: true });
   el('mushafScanPane').addEventListener('touchend', e => {
@@ -2456,7 +2582,6 @@ function init() {
     if (Math.abs(dx) > 65) renderPdfPage(state.pdfPage + (dx < 0 ? 1 : -1));
   }, { passive: true });
 
-  // Global keyboard shortcuts (Escape closes modals, Arrow keys turn Mushaf pages)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeAllSheets(); return; }
     if (state.tab === 'mushaf' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
@@ -2465,7 +2590,6 @@ function init() {
     }
   });
 
-  // Search
   let sTimer = null;
   el('searchInput').addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(runSearch, 180); });
   document.querySelectorAll('.search-scope').forEach(b => b.addEventListener('click', () => {
@@ -2474,15 +2598,30 @@ function init() {
     runSearch();
   }));
 
-  // Study sub-tabs
   document.querySelectorAll('.study-sub').forEach(b => b.addEventListener('click', () => {
     const sub = b.dataset.sub;
     document.querySelectorAll('.study-sub').forEach(x => x.classList.toggle('chip-active', x.dataset.sub === sub));
     document.querySelectorAll('.study-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'study-' + sub));
   }));
-  el('btnResetKhatm').addEventListener('click', () => { state.khatmJuz = []; saveLS('fb_khatm_juz', []); renderStudyTab(); showToast('Khatm progress reset'); });
+  el('btnResetKhatm').addEventListener('click', () => {
+    if (!state.khatmJuz.length) { showToast('Khatm progress is already empty'); return; }
+    openConfirm('Reset Khatm Progress?', 'This will clear all marked Juz checkmarks in your Khatm tracker. You can re-mark them anytime.', () => {
+      state.khatmJuz = [];
+      saveLS('fb_khatm_juz', []);
+      renderStudyTab();
+      showToast('Khatm progress reset');
+    });
+  });
 
-  // Quiz interactions
+  el('confirmCancelBtn').addEventListener('click', closeAllSheets);
+  el('confirmSheet').addEventListener('click', e => { if (e.target === el('confirmSheet')) closeAllSheets(); });
+  el('confirmOkBtn').addEventListener('click', () => {
+    const cb = state.confirmCallback;
+    state.confirmCallback = null;
+    closeAllSheets();
+    if (typeof cb === 'function') cb();
+  });
+
   el('quizOptions').addEventListener('click', e => {
     const btn = e.target.closest('.quiz-opt');
     if (!btn || !state.quizCurrent || state.quizCurrent.answered) return;
@@ -2511,7 +2650,6 @@ function init() {
   });
   el('quizNextBtn').addEventListener('click', loadNextQuizWord);
 
-  // Modals close & in-place Note updates (preserves scroll position!)
   el('wsClose').addEventListener('click', closeAllSheets);
   el('wordSheet').addEventListener('click', e => { if (e.target === el('wordSheet')) closeAllSheets(); });
   el('noteClose').addEventListener('click', closeAllSheets);
@@ -2549,7 +2687,6 @@ function init() {
     if (state.tab === 'library') renderLibraryTab();
   });
 
-  // File loaders & backup
   el('sqliteFileInput').addEventListener('change', e => { if (e.target.files && e.target.files[0]) loadSqliteFile(e.target.files[0]); });
   el('webpFolderInput').addEventListener('change', e => attachWebpFiles(e.target.files));
   el('btnExportBackup').addEventListener('click', () => {
@@ -2557,6 +2694,7 @@ function init() {
       bookmarks: state.bookmarks,
       notes: state.notes,
       khatmJuz: state.khatmJuz,
+      hifzMemorized: state.hifzMemorized,
       lastRead: state.lastRead,
       streak: state.streak,
       quizScore: state.quizScore,
@@ -2578,6 +2716,7 @@ function init() {
       if (Array.isArray(d.bookmarks)) state.bookmarks = d.bookmarks;
       if (d.notes && typeof d.notes === 'object') state.notes = d.notes;
       if (Array.isArray(d.khatmJuz)) state.khatmJuz = d.khatmJuz;
+      if (Array.isArray(d.hifzMemorized)) state.hifzMemorized = d.hifzMemorized;
       if (d.lastRead) state.lastRead = d.lastRead;
       if (d.streak) state.streak = d.streak;
       if (typeof d.quizScore === 'number') state.quizScore = d.quizScore;
@@ -2585,6 +2724,7 @@ function init() {
       saveLS('fb_bookmarks', state.bookmarks);
       saveLS('fb_notes', state.notes);
       saveLS('fb_khatm_juz', state.khatmJuz);
+      saveLS('fb_hifz_ayats', state.hifzMemorized);
       saveLS('fb_last_read', state.lastRead);
       saveLS('fb_streak', state.streak);
       saveLS('fb_quiz_score', state.quizScore);
@@ -2595,7 +2735,7 @@ function init() {
     }).catch(() => showToast('Invalid backup JSON'));
   });
 
-  lucide.createIcons();
+  safeIcons();
   renderReader();
 }
 
