@@ -2,7 +2,7 @@
 
 ## What's Included in This Master ZIP
 - **`index.html`** — Complete single-file mobile-first HTML5 Quran Studio web app (latest version).
-- **`faiq_ul_bayan_quran_complete.sqlite`** — Full normalized FTS5 SQLite database (6,236 Ayat, 77,429 morphological words, 62 multilingual Ayah editions, 9 word-by-word languages, 1,447 verbatim PDF OCR pages with 8,585 rows & 83,749 Shah Rafi-ud-Deen رحمۃ اللہ علیہ word-by-word cells, 1,398 margin markers, and 12 special pages).
+- **`faiq_ul_bayan_quran_complete.sqlite`** — Full normalized FTS5 SQLite database (6,236 Ayat, 77,429 morphological words, 62 multilingual Ayah editions, 9 word-by-word languages, 1,447 verbatim PDF OCR pages with 8,585 rows & 83,749 Shah Rafi-ud-Deen رحمۃ اللہ علیہ word-by-word cells, 1,398 margin markers, and 12 special pages). **Not stored in git (exceeds GitHub's 100 MB file limit) — download it from the [v2.1 GitHub Release](https://github.com/yasinULLAH/QuranApp/releases/download/v2.1/faiq_ul_bayan_quran_complete.sqlite)** (210,460,672 bytes, SHA-256: `F79891873CB9C5A4613F85A0D822E10244E63B38FA690B8591BF04D3A71C2A88`).
 - **`pages/`** — All **1,459** standardized RGB WebP Mushaf scans (`1100px` wide).
 - **`source/faiq_ul_bayan.pdf`** — Original 1,459-page Archive.org source PDF.
 - **`data/`** — Structured JSON datasets (`starter_data.json`, page index JSONs, verbatim PDF OCR wave JSONs, editions & metadata JSONs).
@@ -12,7 +12,7 @@
 ## Quick Start
 1. Extract this ZIP archive to any folder.
 2. Open **`index.html`** in Chrome, Safari, Edge, or Firefox.
-3. In the **Library** tab, select **`faiq_ul_bayan_quran_complete.sqlite`** to unlock 100% offline SQLite + FTS5 search.
+3. Download **`faiq_ul_bayan_quran_complete.sqlite`** from the [v2.1 GitHub Release](https://github.com/yasinULLAH/QuranApp/releases/download/v2.1/faiq_ul_bayan_quran_complete.sqlite) if it is not already in the folder, then in the **Library** tab select it to unlock 100% offline SQLite + FTS5 search.
 4. In the **Mushaf** tab, attach the **`pages/`** folder to browse all 1,459 high-resolution Mushaf scans offline.
 
 ---
