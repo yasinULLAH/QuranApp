@@ -2009,7 +2009,7 @@ const state = {
   hifzStyle: loadLS('fb_hifz_style', 'first_word'),
   script: loadLS('fb_script', 'imlaei'),
   wbwLang: loadLS('fb_wbw_lang', 'ur'),
-  activeLangs: loadLS('fb_active_langs', ['urd_fatehmuhammadja', 'alq_en.sahih', 'urd_abulaalamaududi_la']),
+  activeLangs: loadLS('fb_active_langs_v2', ['urd_muhammadtaqiusm', 'alq_en.sahih']),
   arSize: Number(loadLS('fb_ar_size', 28)) || 28,
   urSize: Number(loadLS('fb_ur_size', 16)) || 16,
   reciter: loadLS('fb_reciter', 'ar.alafasy'),
@@ -2648,7 +2648,7 @@ async function getSurahAyats(surahNum, onProgress) {
              text_indopak, text_uthmani, text_imlaei, urdu_jalandhari_default, english_sahih, transliteration_en
       FROM ayats WHERE surah_number = ? ORDER BY ayah_number
     `, [surahNum]);
-    const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_fatehmuhammadja', 'alq_en.sahih'];
+    const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_muhammadtaqiusm', 'alq_en.sahih'];
     const ph = activeSlugs.map(() => '?').join(',');
     const trRows = dbQueryAll(`
       SELECT t.ayah_id, e.slug, t.text
@@ -2692,7 +2692,7 @@ async function getSurahAyats(surahNum, onProgress) {
   try {
     const chunk = await ChunkStore.loadSurah(surahNum);
     if (chunk && Array.isArray(chunk.ayats) && chunk.ayats.length) {
-      const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_fatehmuhammadja', 'alq_en.sahih'];
+      const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_muhammadtaqiusm', 'alq_en.sahih'];
       const edPacks = {};
       for (const slug of activeSlugs) {
         if (slug !== 'urd_fatehmuhammadja' && slug !== 'alq_en.sahih') {
@@ -3025,7 +3025,7 @@ async function renderReader(targetVerseKey = null) {
       bodyHtml = `<div class="font-ar ar-dynamic text-right px-1 pb-3 border-b ${maskAr ? 'hifz-masked' : ''}" style="border-color:var(--border);">${escapeHtml(arText)}</div>`;
     }
 
-    const trSlugs = state.activeLangs.length ? state.activeLangs : ['urd_fatehmuhammadja', 'alq_en.sahih'];
+    const trSlugs = state.activeLangs.length ? state.activeLangs : ['urd_muhammadtaqiusm', 'alq_en.sahih'];
     const maskTrans = isHifz && (state.hifzStyle === 'hide_trans' || state.hifzStyle === 'first_word');
     const trBlocks = trSlugs.map(slug => {
       let txt = (a.tr && a.tr[slug]) || '';
@@ -4656,7 +4656,7 @@ async function renderTilawatStage() {
 
   if (T.mode === 'focus') {
     if (!cur) { inner.innerHTML = '<div class="py-20 text-center text-sm">No Ayat loaded.</div>'; return; }
-    const ur = cur.tr?.urd_fatehmuhammadja || cur.urdu_jalandhari_default || '';
+    const ur = cur.tr?.urd_muhammadtaqiusm || (ChunkStore.memCache.editions?.urd_muhammadtaqiusm?.verses?.[cur.verse_key]) || cur.tr?.urd_fatehmuhammadja || cur.urdu_jalandhari_default || '';
     const en = cur.tr?.['alq_en.sahih'] || cur.english_sahih || '';
     inner.innerHTML = `<div class="min-h-[68vh] flex flex-col justify-center items-center text-center space-y-6 py-6">
       <div class="text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full border" style="background:var(--t-accent-soft);color:var(--t-accent);border-color:var(--t-accent);">
@@ -4688,7 +4688,7 @@ async function renderTilawatStage() {
 
   if (T.showUrdu || T.showEng || T.showWbw) {
     inner.innerHTML = headerBanner + `<div class="space-y-4">` + T.ayats.map((a, idx) => {
-      const ur = a.tr?.urd_fatehmuhammadja || a.urdu_jalandhari_default || '';
+      const ur = a.tr?.urd_muhammadtaqiusm || (ChunkStore.memCache.editions?.urd_muhammadtaqiusm?.verses?.[a.verse_key]) || a.tr?.urd_fatehmuhammadja || a.urdu_jalandhari_default || '';
       const en = a.tr?.['alq_en.sahih'] || a.english_sahih || '';
       const active = idx === T.activeIdx;
       return `<div id="t-ayah-${idx}" data-tidx="${idx}" class="t-stream-card rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer" style="background:var(--t-card);border-color:${active ? 'var(--t-accent)' : 'var(--t-border)'};${active ? 'box-shadow:0 0 0 2px var(--t-accent);' : ''}">
@@ -5020,7 +5020,7 @@ function init() {
     } else {
       state.activeLangs.push(slug);
     }
-    saveLS('fb_active_langs', state.activeLangs);
+    saveLS('fb_active_langs_v2', state.activeLangs);
     renderLangCheckboxes();
     renderReader();
   });
@@ -5571,7 +5571,7 @@ function init() {
     try {
       const res = await ChunkStore.loadEdition(slug);
       if (res) {
-        if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_active_langs', state.activeLangs); }
+        if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_active_langs_v2', state.activeLangs); }
         showToast(`Edition ${res.language_name || slug} loaded & enabled!`);
         renderPackManager();
         renderLangCheckboxes();
