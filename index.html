@@ -704,109 +704,183 @@
   .t-scan-bar { display: none; }
   #tilawatOverlay.t-scan-mode:not(.hud-hidden) .t-scan-bar,
   #tilawatOverlay.t-textscan-mode:not(.hud-hidden) .t-scan-bar { display: flex; }
-  .t-textscan-sheet {
+  .t-textscan-wrap {
     width: 100%;
-    max-width: 960px;
+    max-width: 820px;
     margin: 0 auto;
-    background: var(--t-card);
-    border: 2.5px solid var(--t-gold);
-    border-radius: 14px;
-    padding: 5px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+    --ts-paper: #fcfbf8;
+    --ts-ink: #111111;
+    --ts-rule: #1a1a1a;
+    --ts-rule-soft: #444444;
+    --ts-muted: #2d2d2d;
+    --ts-tint: #f4f2ec;
+    color: var(--ts-ink);
   }
-  .t-textscan-inner {
-    border: 1.5px solid var(--t-accent);
-    border-radius: 9px;
-    overflow: hidden;
+  #tilawatOverlay[data-ttheme="oled"] .t-textscan-wrap {
+    --ts-paper: #0f1311;
+    --ts-ink: #eceae4;
+    --ts-rule: #b8c2bc;
+    --ts-rule-soft: #6f7c75;
+    --ts-muted: #d2d6d3;
+    --ts-tint: #171d1a;
   }
-  .t-textscan-hdr {
+  #tilawatOverlay[data-ttheme="emerald"] .t-textscan-wrap {
+    --ts-paper: #0b241d;
+    --ts-ink: #f1efe7;
+    --ts-rule: #c8d6ce;
+    --ts-rule-soft: #6d8c80;
+    --ts-muted: #d8e5de;
+    --ts-tint: #103228;
+  }
+  #tilawatOverlay[data-ttheme="sepia"] .t-textscan-wrap {
+    --ts-paper: #f3ead4;
+    --ts-ink: #1f170c;
+    --ts-rule: #2e2211;
+    --ts-rule-soft: #6d583c;
+    --ts-muted: #382a18;
+    --ts-tint: #e8dcc0;
+  }
+  .t-textscan-sheet {
+    background: var(--ts-paper);
+    color: var(--ts-ink);
+    padding: 12px 14px 10px;
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18);
+    border-radius: 2px;
+  }
+  .t-textscan-running-top,
+  .t-textscan-running-bot {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1.5px solid var(--t-gold);
-    background: var(--t-accent-soft);
+    direction: rtl;
+    padding: 0 2px 5px;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ts-ink);
+  }
+  .t-textscan-running-bot {
+    padding: 5px 2px 0;
     font-size: 12px;
-    font-weight: 800;
+  }
+  .t-textscan-body-grid {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .t-textscan-outer {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 2px solid var(--ts-rule);
+    padding: 3px;
+    background: var(--ts-paper);
+  }
+  .t-textscan-inner {
+    border: 1.25px solid var(--ts-rule);
+    background: var(--ts-paper);
+  }
+  .t-textscan-margin-col {
+    flex: 0 0 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    padding: 8px 0;
+    color: var(--ts-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .t-textscan-margin-mark {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    white-space: nowrap;
+    line-height: 1;
+    letter-spacing: 0.02em;
   }
   .t-textscan-banner {
+    position: relative;
     text-align: center;
-    padding: 8px 14px;
-    font-size: 20px;
+    padding: 12px 18px;
+    margin: 6px;
+    border: 2px solid var(--ts-rule);
+    outline: 1px solid var(--ts-rule);
+    outline-offset: -5px;
+    background: var(--ts-tint);
+    font-size: 24px;
     font-weight: 700;
-    color: var(--t-accent);
-    border-top: 1px solid var(--t-gold);
-    border-bottom: 1px solid var(--t-gold);
-    background: var(--t-accent-soft);
+    line-height: 1.5;
+    color: var(--ts-ink);
   }
   .t-textscan-row {
-    border-bottom: 1.5px solid var(--t-border);
+    border-bottom: 1.25px solid var(--ts-rule);
   }
   .t-textscan-row:last-child { border-bottom: 0; }
   .t-textscan-ar {
-    padding: 10px 14px 8px;
+    padding: 6px 10px 5px;
+    text-align: justify;
+    text-align-last: justify;
+    direction: rtl;
+    font-weight: 700;
+    line-height: 1.85;
+    border-bottom: 1px solid var(--ts-rule);
+    color: var(--ts-ink);
+  }
+  .t-textscan-wbw-scroll {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .t-textscan-wbw-scroll::-webkit-scrollbar { display: none; }
+  .t-textscan-wbw {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    direction: rtl;
+    border-bottom: 1px solid var(--ts-rule);
+  }
+  .t-textscan-wbw td {
+    border-left: 1px solid var(--ts-rule);
+    text-align: center;
+    vertical-align: middle;
+    padding: 3px 4px;
+    color: var(--ts-ink);
+  }
+  .t-textscan-wbw tr:first-child td {
+    border-bottom: 1px solid var(--ts-rule-soft);
+    font-weight: 700;
+    line-height: 1.65;
+    white-space: nowrap;
+  }
+  .t-textscan-wbw tr:last-child td {
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--ts-muted);
+    white-space: normal;
+  }
+  .t-textscan-wbw td:last-child { border-left: 0; }
+  .t-textscan-ur {
+    padding: 4px 10px 5px;
     text-align: justify;
     text-align-last: center;
     direction: rtl;
-    font-weight: 700;
-    border-bottom: 1px dashed var(--t-border);
-  }
-  .t-textscan-wbw {
-    display: flex;
-    flex-wrap: wrap;
-    direction: rtl;
-    border-bottom: 1px solid var(--t-border);
-    background: var(--t-bg);
-  }
-  .t-textscan-cell {
-    flex: 1 1 78px;
-    min-width: 72px;
-    padding: 6px 6px 5px;
-    text-align: center;
-    border-left: 1px solid var(--t-border);
-    border-bottom: 1px solid var(--t-border);
-  }
-  .t-textscan-cell-ar {
-    font-weight: 700;
-    line-height: 1.7;
-  }
-  .t-textscan-cell-ur {
-    font-size: 12px;
-    line-height: 1.65;
-    color: var(--t-text-2);
-    margin-top: 2px;
-  }
-  .t-textscan-ur {
-    padding: 8px 14px;
-    text-align: center;
-    direction: rtl;
-    line-height: 1.95;
+    line-height: 1.8;
     font-weight: 600;
-    background: var(--t-accent-soft);
-  }
-  .t-textscan-ftr {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 14px;
-    border-top: 1.5px solid var(--t-gold);
-    background: var(--t-bg);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--t-text-2);
+    color: var(--ts-ink);
   }
   @media (orientation: landscape) and (min-width: 768px) {
-    .t-textscan-sheet { max-width: 1180px; }
-    .t-textscan-cell { flex: 1 1 88px; }
+    .t-textscan-wrap { max-width: 980px; }
+    .t-textscan-sheet { padding: 14px 20px 12px; }
   }
-  @media (max-width: 520px) {
-    .t-textscan-hdr { padding: 8px 10px; font-size: 11px; }
-    .t-textscan-ar { padding: 8px 10px 6px; }
-    .t-textscan-cell { flex: 1 1 64px; min-width: 60px; padding: 5px 4px; }
-    .t-textscan-cell-ur { font-size: 11px; }
-    .t-textscan-ur { padding: 7px 10px; }
+  @media (max-width: 560px) {
+    .t-textscan-sheet { padding: 8px 6px 8px; }
+    .t-textscan-body-grid { gap: 3px; }
+    .t-textscan-margin-col { flex: 0 0 18px; font-size: 10px; }
+    .t-textscan-running-top, .t-textscan-running-bot { font-size: 11px; }
+    .t-textscan-ar { padding: 5px 6px 4px; text-align-last: center; }
+    .t-textscan-wbw td { padding: 2px 3px; }
+    .t-textscan-ur { padding: 3px 6px 4px; }
   }
   #tOcrPanel {
     position: absolute;
@@ -4359,7 +4433,7 @@ async function renderTilawatStage() {
     const pg = T.scanPage;
     let pd = getPdfPageData(pg);
     if ((!pd.rows || !pd.rows.length) && !state.db) {
-      inner.innerHTML = `<div class="t-textscan-sheet"><div class="t-textscan-inner p-8 text-center text-xs font-semibold" style="color:var(--t-text-2);">Loading Mushaf Page ${pg}...</div></div>`;
+      inner.innerHTML = `<div class="t-textscan-wrap"><div class="t-textscan-sheet"><div class="t-textscan-outer"><div class="t-textscan-inner p-10 text-center text-xs font-semibold">Loading Mushaf Page ${pg}...</div></div></div></div>`;
       try {
         const c = await ChunkStore.loadPdfPage(pg);
         if (c) pd = { ...pd, ...c, special: pd.special || c.special || null, rows: (c.rows && c.rows.length) ? c.rows : (pd.rows || []) };
@@ -4367,55 +4441,66 @@ async function renderTilawatStage() {
     }
     const m = pd.meta || {};
     T.scanRows = pd.rows || [];
-    const arScale = Math.round(Math.max(18, Math.min(44, T.fontSize * T.scanZoom * 0.72)));
-    const wbwArScale = Math.round(Math.max(15, Math.min(34, arScale * 0.72)));
-    const urScale = Math.round(Math.max(13, Math.min(26, arScale * 0.58)));
-    const marginsHtml = (pd.margins && pd.margins.length)
-      ? `<div class="flex flex-wrap justify-center gap-1.5 px-3 py-1.5 border-b" style="border-color:var(--t-border);background:var(--t-bg);">${pd.margins.map(mg => `<span class="font-ur text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:var(--t-accent-soft);color:var(--t-gold);">${escapeHtml(mg)}</span>`).join('')}</div>`
+    const arScale = Math.round(Math.max(19, Math.min(40, T.fontSize * T.scanZoom * 0.72)));
+    const wbwArScale = Math.round(Math.max(13, Math.min(26, arScale * 0.6)));
+    const wbwUrScale = Math.round(Math.max(10, Math.min(18, arScale * 0.42)));
+    const urScale = Math.round(Math.max(12, Math.min(22, arScale * 0.52)));
+    const margins = pd.margins || [];
+    const marginColHtml = margins.length
+      ? `<div class="t-textscan-margin-col">${margins.map(mg => `<span class="t-textscan-margin-mark font-ur">${escapeHtml(mg)}</span>`).join('')}</div>`
       : '';
     let bodyHtml = '';
     if (pd.special) {
-      bodyHtml = `<div class="p-6 sm:p-8 text-center space-y-3">
-        <div class="text-sm font-extrabold" style="color:var(--t-accent);">${escapeHtml(pd.special.title_english || pd.special.page_type || '')}</div>
-        <div class="font-ur text-xl font-bold" style="color:var(--t-gold);">${escapeHtml(pd.special.title_urdu || '')}</div>
+      bodyHtml = `<div class="p-6 sm:p-10 text-center space-y-3">
+        <div class="font-ur text-xl font-bold">${escapeHtml(pd.special.title_urdu || '')}</div>
+        <div class="text-xs font-extrabold opacity-75">${escapeHtml(pd.special.title_english || pd.special.page_type || '')}</div>
         <div class="font-ur whitespace-pre-wrap leading-loose text-base sm:text-lg" dir="rtl">${escapeHtml(pd.special.text || '')}</div>
       </div>`;
     } else if (pd.rows && pd.rows.length) {
       bodyHtml = pd.rows.map(r => {
         const wbwPairs = r.wbw || r.c || [];
-        const cells = wbwPairs.map(pair => `<div class="t-textscan-cell">
-          <div class="t-textscan-cell-ar font-ar t-ar-txt" style="font-size:${wbwArScale}px;">${escapeHtml(pair[0])}</div>
-          ${T.showWbw || T.showUrdu ? `<div class="t-textscan-cell-ur font-ur t-tr-txt">${escapeHtml(pair[1])}</div>` : ''}
-        </div>`).join('');
+        const tableHtml = wbwPairs.length
+          ? `<div class="t-textscan-wbw-scroll"><table class="t-textscan-wbw">
+              <tr>${wbwPairs.map(pair => `<td class="font-ar t-ar-txt" style="font-size:${wbwArScale}px;">${escapeHtml(pair[0])}</td>`).join('')}</tr>
+              <tr>${wbwPairs.map(pair => `<td class="font-ur t-tr-txt" style="font-size:${wbwUrScale}px;">${escapeHtml(pair[1])}</td>`).join('')}</tr>
+            </table></div>`
+          : '';
         return `<div class="t-textscan-row">
           ${r.banner ? `<div class="t-textscan-banner font-ar">${escapeHtml(r.banner)}</div>` : ''}
-          <div class="t-textscan-ar font-ar t-ar-txt" style="font-size:${arScale}px;line-height:${Math.max(1.85, T.lineHeight - 0.15)};">${escapeHtml(r.ar)}</div>
-          ${cells ? `<div class="t-textscan-wbw">${cells}</div>` : ''}
-          ${T.showUrdu && r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
+          <div class="t-textscan-ar font-ar t-ar-txt" style="font-size:${arScale}px;">${escapeHtml(r.ar)}</div>
+          ${tableHtml}
+          ${r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
         </div>`;
       }).join('');
     } else {
-      bodyHtml = `<div class="p-8 text-center space-y-2">
+      bodyHtml = `<div class="p-10 text-center space-y-2">
         <div class="text-sm font-bold">Text Data Not Cached Yet for Page ${pg}</div>
-        <p class="text-xs" style="color:var(--t-text-2);">Open Library and cache Juz PDF OCR packs (or attach your local data/ folder) for instant text-scan rendering.</p>
+        <p class="text-xs opacity-75">Open Library and cache Juz PDF OCR packs (or attach your local data/ folder) for exact page-replica rendering.</p>
       </div>`;
     }
-    const juzText = m.juz_label_pdf || (m.juz_number ? `Juz ${m.juz_number}` : '');
-    const surahText = m.surah_label_pdf || (sm ? `${sm.ar} • ${sm.en}` : '');
-    const pageBadge = m.printed_page ? `صفحہ ${toArabicDigits(m.printed_page)} • p.${pg}` : `Page ${pg} / 1459`;
-    inner.innerHTML = `<div class="t-textscan-sheet">
-      <div class="t-textscan-inner">
-        <div class="t-textscan-hdr" dir="rtl">
-          <div class="text-right font-ur truncate" style="color:var(--t-accent);">${escapeHtml(juzText)}</div>
-          <div class="text-center font-ar text-sm sm:text-base" style="color:var(--t-gold);">${escapeHtml(surahText)}</div>
-          <div class="text-left font-ur" style="color:var(--t-text-2);">${escapeHtml(pageBadge)}</div>
+    const juzLabel = m.juz_label_pdf || (m.juz_number ? `پارہ ${toArabicDigits(m.juz_number)}` : '');
+    const printedPg = m.printed_page ? toArabicDigits(m.printed_page) : toArabicDigits(pg);
+    const surahLabel = m.surah_label_pdf || (sm ? `${sm.ar} ${toArabicDigits(sm.n)}` : '');
+    const manzilLabel = m.manzil_number ? `منزل ${toArabicDigits(m.manzil_number)}` : '';
+    const startRef = m.start_verse_key ? toArabicDigits(m.start_verse_key.replace(':', ' : ')) : '';
+    const endRef = m.end_verse_key ? toArabicDigits(m.end_verse_key.replace(':', ' : ')) : '';
+    inner.innerHTML = `<div class="t-textscan-wrap">
+      <div class="t-textscan-sheet">
+        <div class="t-textscan-running-top">
+          <div class="text-right font-ar">${escapeHtml(juzLabel)}</div>
+          <div class="text-center font-ar">${escapeHtml(printedPg)}</div>
+          <div class="text-left font-ar">${escapeHtml(surahLabel)}</div>
         </div>
-        ${marginsHtml}
-        ${bodyHtml}
-        <div class="t-textscan-ftr" dir="rtl">
-          <span>فائق البیان فی معانی کلمات القرآن</span>
-          <span>PDF ${pg} / 1459${m.start_verse_key ? ` • ${escapeHtml(m.start_verse_key)} – ${escapeHtml(m.end_verse_key || '')}` : ''}</span>
-          <span>${m.manzil_number ? `Manzil ${m.manzil_number}` : 'Text Scan'}</span>
+        <div class="t-textscan-body-grid">
+          <div class="t-textscan-outer">
+            <div class="t-textscan-inner">${bodyHtml}</div>
+          </div>
+          ${marginColHtml}
+        </div>
+        <div class="t-textscan-running-bot">
+          <div class="text-right font-ar">${escapeHtml(startRef)}</div>
+          <div class="text-center font-ur">${escapeHtml(manzilLabel)}</div>
+          <div class="text-left font-ar">${escapeHtml(endRef)}</div>
         </div>
       </div>
     </div>`;
