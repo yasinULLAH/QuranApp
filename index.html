@@ -506,8 +506,17 @@
     transition: opacity 0.25s ease, transform 0.25s ease;
     z-index: 82;
   }
-  #tilawatOverlay.hud-hidden .t-hud-top { opacity: 0; pointer-events: none; transform: translateY(-100%); }
-  #tilawatOverlay.hud-hidden .t-hud-bottom { opacity: 0; pointer-events: none; transform: translateY(100%); }
+  .t-top-hud, .t-bottom-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 82;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .t-top-hud { top: 0; }
+  .t-bottom-hud { bottom: 0; }
+  #tilawatOverlay.hud-hidden .t-top-hud { opacity: 0; pointer-events: none; transform: translateY(-100%); }
+  #tilawatOverlay.hud-hidden .t-bottom-hud { opacity: 0; pointer-events: none; transform: translateY(100%); }
   .t-btn {
     background: var(--t-card);
     color: var(--t-text);
@@ -520,26 +529,109 @@
   .t-btn.active { background: var(--t-accent); color: #FFFFFF; border-color: var(--t-accent); }
   #tilawatOverlay[data-t-theme="oled"] .t-btn.active { color: #051612; }
   .t-stage {
-    flex: 1;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     transition: filter 0.2s ease;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-user-select: none;
+    user-select: none;
+    outline: none;
+  }
+  .t-stage::-webkit-scrollbar { display: none; }
+  #tStageInner {
+    padding-top: calc(var(--t-pad-top, 96px) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--t-pad-bottom, 132px) + env(safe-area-inset-bottom, 0px));
+    transition: padding-top 0.28s ease, padding-bottom 0.28s ease;
+  }
+  #tilawatOverlay.hud-hidden #tStageInner {
+    padding-top: calc(18px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
   #tilawatOverlay.t-scan-mode .t-stage {
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    padding-left: 0;
+    padding-right: 0;
   }
   #tilawatOverlay.t-scan-mode #tStageInner {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    max-width: none;
     width: 100%;
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
   }
+  .t-page-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 14px;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    transition: padding 0.28s ease;
+  }
+  #tilawatOverlay.hud-hidden .t-page-wrap { padding: 4px; }
+  .t-page-wrap::-webkit-scrollbar { display: none; }
+  .t-page-wrap img {
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+  }
+  .t-scan-bar { display: none; }
+  #tilawatOverlay.t-scan-mode:not(.hud-hidden) .t-scan-bar { display: flex; }
+  #tOcrPanel {
+    position: absolute;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(620px, 94vw);
+    max-height: 46vh;
+    z-index: 88;
+    display: none;
+    flex-direction: column;
+    background: var(--t-card);
+    border: 1px solid var(--t-border);
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+  #tOcrPanel.open { display: flex; }
+  #tOcrBody { overflow-y: auto; overscroll-behavior: contain; }
+  #tPageHint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 8px);
+    z-index: 84;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.74);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tPageHint.show { opacity: 1; transform: translate(-50%, 0); }
   .t-flow-ayah {
     display: inline;
     cursor: pointer;
@@ -1181,7 +1273,8 @@
 <!-- ===== IMMERSIVE FULL-SCREEN TILAWAT STUDIO ===== -->
 <div id="tilawatOverlay" data-t-theme="ivory" role="dialog" aria-modal="true" aria-label="Immersive Tilawat Studio">
   <!-- Top Floating Glass HUD -->
-  <div class="t-hud t-hud-top border-b px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-2 shrink-0">
+  <div id="tTopHud" class="t-top-hud">
+  <div class="t-hud border-b px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <button id="tCloseBtn" class="t-btn w-9 h-9 rounded-xl flex items-center justify-center shrink-0" title="Exit Tilawat (Esc)" aria-label="Exit Tilawat"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
       <div class="min-w-0">
@@ -1216,7 +1309,7 @@
   </div>
 
   <!-- Mobile 4-Mode Strip (Visible < lg) -->
-  <div class="t-hud t-hud-top lg:hidden border-b px-2.5 py-1.5 flex items-center justify-center gap-1 shrink-0">
+  <div class="t-hud lg:hidden border-b px-2.5 py-1.5 flex items-center justify-center gap-1">
     <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px] active" data-tmode="flow">Flow</button>
     <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="focus">Focus</button>
     <button class="t-mode-btn t-btn flex-1 py-1 rounded-lg text-[11px]" data-tmode="scan">Scan</button>
@@ -1286,16 +1379,26 @@
     </div>
   </div>
 
-  <!-- Reading Stage (Tap center to toggle distraction-free HUD) -->
-  <div id="tStage" class="t-stage px-4 sm:px-8 py-6">
+  <!-- Mushaf Scan Toolbar (scan mode only, hides with HUD) -->
+  <div id="tScanBar" class="t-scan-bar t-hud border-b px-3 py-1.5 items-center justify-center gap-1.5">
+    <button id="tScanPrev" class="t-btn px-2.5 py-1 rounded-lg text-[11px]" title="Previous Page">‹ Prev</button>
+    <span id="tScanLabel" class="text-[11px] font-extrabold px-1">Page 3 / 1459</span>
+    <button id="tScanNext" class="t-btn px-2.5 py-1 rounded-lg text-[11px]" title="Next Page">Next ›</button>
+    <span style="width:1px;height:18px;background:var(--t-border);display:inline-block;"></span>
+    <button id="tScanZoomOut" class="t-btn w-7 h-7 rounded-lg flex items-center justify-center" title="Zoom Out" aria-label="Zoom Out"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+    <span id="tScanZoomVal" class="text-[11px] font-bold w-9 text-center">100%</span>
+    <button id="tScanZoomIn" class="t-btn w-7 h-7 rounded-lg flex items-center justify-center" title="Zoom In" aria-label="Zoom In"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+    <button id="tScanOcrBtn" class="t-btn px-2 py-1 rounded-lg text-[11px]" title="Toggle verbatim page OCR">OCR</button>
+  </div>
+  </div>
+
+  <!-- Reading Stage: tap top = previous page, bottom = next page, center = toggle HUD -->
+  <div id="tStage" class="t-stage px-4 sm:px-8">
     <div id="tStageInner" class="max-w-4xl mx-auto pb-16"></div>
   </div>
 
-  <!-- Floating HUD Restore Pill (when HUD is hidden) -->
-  <button id="tRestoreHudBtn" class="hidden fixed bottom-4 right-4 z-[85] t-btn px-3 py-2 rounded-full text-xs shadow-lg flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Show Controls</button>
-
   <!-- Bottom Floating Glass Audio & Navigation HUD -->
-  <div class="t-hud t-hud-bottom border-t px-3 py-2 sm:px-5 sm:py-2.5 shrink-0 space-y-1.5">
+  <div id="tBottomHud" class="t-hud t-bottom-hud border-t px-3 py-2 sm:px-5 sm:py-2.5 space-y-1.5">
     <!-- Surah Progress Bar -->
     <div class="max-w-4xl mx-auto flex items-center gap-2 text-[10px] font-bold" style="color:var(--t-text-2);">
       <span id="tAyahLabel" class="shrink-0">Ayah 1:1</span>
@@ -1334,6 +1437,15 @@
       </div>
     </div>
   </div>
+  <!-- Verbatim OCR Panel (scan mode) -->
+  <div id="tOcrPanel" role="dialog" aria-label="Page OCR Text">
+    <div class="flex items-center justify-between px-3 py-2 border-b" style="border-color:var(--t-border);">
+      <span id="tOcrTitle" class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--t-accent);">Verbatim OCR</span>
+      <button id="tOcrClose" class="t-btn w-7 h-7 rounded-lg flex items-center justify-center" aria-label="Close OCR"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    </div>
+    <div id="tOcrBody" class="px-4 py-3 space-y-3"></div>
+  </div>
+  <div id="tPageHint" role="status" aria-live="polite"></div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -3248,7 +3360,11 @@ const T = {
   sessionInterval: null,
   readSet: new Set(),
   wakeLock: null,
-  touchStartX: 0
+  touchStartX: 0,
+  touchStartY: 0,
+  pinch: null,
+  suppressSwipeUntil: 0,
+  scanRows: []
 };
 
 function toArabicDigits(n) {
@@ -3274,6 +3390,8 @@ async function openTilawatStudio(surahNum = null, ayahNum = null) {
   el('tilawatOverlay').classList.add('open');
   updateScrollLock();
   requestElementFullscreen(el('tilawatOverlay'));
+  toggleTilawatHud(false);
+  toggleTilawatOcr(false);
 
   // Populate Tilawat Surah selector once
   if (!el('tSurahSelect').options.length) {
@@ -3316,7 +3434,9 @@ function closeTilawatStudio() {
   releaseWakeLock();
   exitElementFullscreen(el('tilawatOverlay'));
   el('tilawatOverlay').classList.remove('open', 'hud-hidden', 't-scan-mode');
-  el('tRestoreHudBtn').classList.add('hidden');
+  T.hudHidden = false;
+  cancelHudAutoHide();
+  toggleTilawatOcr(false);
   updateScrollLock();
 }
 
@@ -3390,7 +3510,7 @@ async function renderTilawatStage() {
   const sm = getSurahMeta(state.surah);
   const inner = el('tStageInner');
   const hifzCls = T.hifzMode === 1 ? 't-blur-ar' : (T.hifzMode === 2 ? 't-blur-tr' : '');
-  inner.className = `max-w-4xl mx-auto pb-16 ${hifzCls}`;
+  inner.className = T.mode === 'scan' ? 'w-full h-full' : `max-w-4xl mx-auto pb-16 ${hifzCls}`;
   el('tilawatOverlay').classList.toggle('t-scan-mode', T.mode === 'scan');
 
   const cur = T.ayats[T.activeIdx];
@@ -3419,35 +3539,16 @@ async function renderTilawatStage() {
     const blobUrl = webpKey ? state.webpBlobs[webpKey] : '';
     const src = blobUrl || (window.location.protocol.startsWith('http') && !window.location.hostname.includes('googleusercontent') ? `pages/${fname}` : '');
     const nightFilter = (T.theme === 'oled' || T.theme === 'emerald') ? 'invert(0.92) hue-rotate(180deg)' : (T.theme === 'sepia' ? 'sepia(0.35)' : 'none');
-    inner.innerHTML = `<div class="flex-1 min-h-0 flex flex-col gap-4 overflow-auto overscroll-contain">
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3 border shrink-0" style="background:var(--t-card);border-color:var(--t-border);">
-        <div class="flex items-center gap-1.5">
-          <button id="tScanPrev" class="t-btn px-3 py-1.5 rounded-xl text-xs">‹ Page</button>
-          <span class="text-xs font-extrabold px-2">PDF Page ${pg} / 1459</span>
-          <button id="tScanNext" class="t-btn px-3 py-1.5 rounded-xl text-xs">Page ›</button>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="tScanZoomOut" class="t-btn px-2.5 py-1 rounded-lg text-xs">−</button>
-          <span class="text-xs font-bold">${Math.round(T.scanZoom * 100)}%</span>
-          <button id="tScanZoomIn" class="t-btn px-2.5 py-1 rounded-lg text-xs">+</button>
-        </div>
-      </div>
-      <div class="rounded-2xl border p-2 shrink-0" style="background:var(--t-card);border-color:var(--t-border);">
-        ${src ? `<img src="${src}" alt="Mushaf Page ${pg}" style="display:block;margin:0 auto;width:${Math.round(T.scanZoom*100)}%;max-width:none;height:auto;filter:${nightFilter};border-radius:10px;">`
-              : `<div class="py-16 text-center space-y-2"><div class="text-sm font-bold">${escapeHtml(fname)}</div><p class="text-xs" style="color:var(--t-text-2);">Run via start_faiq_ul_bayan.py alongside your pages/ folder, or attach pages/ in Library.</p></div>`}
-      </div>
-      ${pd && pd.rows && pd.rows.length ? `<div class="rounded-2xl border p-4 space-y-3 shrink-0" style="background:var(--t-card);border-color:var(--t-border);">
-        <div class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--t-accent);">Verbatim Faiq-ul-Bayan OCR — Page ${pg}</div>
-        ${pd.rows.map(r => `<div class="border-b pb-2.5 last:border-0" style="border-color:var(--t-border);">
-          <div class="font-ar text-right text-xl leading-loose">${escapeHtml(r.ar)}</div>
-          <div class="font-ur text-right text-sm mt-1" style="color:var(--t-text-2);">${escapeHtml(r.ur)}</div>
-        </div>`).join('')}
-      </div>` : ''}
+    T.scanRows = pd.rows || [];
+    inner.innerHTML = `<div class="t-page-wrap" id="tPageWrap">
+      ${src ? `<img id="tScanImg" src="${src}" alt="Mushaf Page ${pg}" style="max-width:${Math.round(T.scanZoom * 100)}%;max-height:${Math.round(T.scanZoom * 100)}%;filter:${nightFilter};">`
+            : `<div class="text-center space-y-2 p-6"><div class="text-sm font-bold">${escapeHtml(fname)}</div><p class="text-xs" style="color:var(--t-text-2);">Run via start_faiq_ul_bayan.py alongside your pages/ folder, or attach pages/ in Library.</p></div>`}
     </div>`;
-    el('tScanPrev')?.addEventListener('click', () => { if (T.scanPage > 1) { T.scanPage--; renderTilawatStage(); } });
-    el('tScanNext')?.addEventListener('click', () => { if (T.scanPage < 1459) { T.scanPage++; renderTilawatStage(); } });
-    el('tScanZoomIn')?.addEventListener('click', () => { T.scanZoom = Math.min(2.2, +(T.scanZoom + 0.2).toFixed(1)); renderTilawatStage(); });
-    el('tScanZoomOut')?.addEventListener('click', () => { T.scanZoom = Math.max(0.6, +(T.scanZoom - 0.2).toFixed(1)); renderTilawatStage(); });
+    const lbl = el('tScanLabel');
+    if (lbl) lbl.textContent = `Page ${pg} / 1459`;
+    const zv = el('tScanZoomVal');
+    if (zv) zv.textContent = Math.round(T.scanZoom * 100) + '%';
+    if (el('tOcrPanel')?.classList.contains('open')) renderTilawatOcrBody();
     return;
   }
 
@@ -3470,7 +3571,7 @@ async function renderTilawatStage() {
       </div>` : ''}
       ${T.showUrdu && ur ? `<div class="t-tr-txt font-ur text-lg sm:text-xl leading-loose max-w-2xl px-4 py-3 rounded-2xl border" dir="rtl" style="background:var(--t-card);border-color:var(--t-border);">${escapeHtml(ur)}</div>` : ''}
       ${T.showEng && en ? `<div class="t-tr-txt text-sm sm:text-base leading-relaxed max-w-2xl" style="color:var(--t-text-2);">${escapeHtml(en)}</div>` : ''}
-      <div class="text-[11px] font-semibold" style="color:var(--t-text-2);">Swipe left/right or press Arrow keys to glide • Tap Play to listen</div>
+      <div class="text-[11px] font-semibold" style="color:var(--t-text-2);">Tap top / bottom or swipe to turn pages • Tap center for controls</div>
     </div>`;
     return;
   }
@@ -3557,7 +3658,104 @@ function stopTilawatScroll() {
 function toggleTilawatHud(forceState = null) {
   T.hudHidden = forceState !== null ? forceState : !T.hudHidden;
   el('tilawatOverlay').classList.toggle('hud-hidden', T.hudHidden);
-  el('tRestoreHudBtn').classList.toggle('hidden', !T.hudHidden);
+  if (T.hudHidden) cancelHudAutoHide();
+  else scheduleHudAutoHide();
+}
+
+let tHudHideTimer = null;
+function scheduleHudAutoHide(delay = 4200) {
+  if (tHudHideTimer) { clearTimeout(tHudHideTimer); tHudHideTimer = null; }
+  if (!T.open || T.hudHidden) return;
+  const drawer = el('tSettingsDrawer');
+  if (drawer && !drawer.classList.contains('hidden')) return;
+  const ae = document.activeElement;
+  if (ae && /^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName || '')) return;
+  tHudHideTimer = setTimeout(() => {
+    tHudHideTimer = null;
+    const d2 = el('tSettingsDrawer');
+    if (d2 && !d2.classList.contains('hidden')) return;
+    if (T.open && !T.hudHidden) toggleTilawatHud(true);
+  }, delay);
+}
+function cancelHudAutoHide() {
+  if (tHudHideTimer) { clearTimeout(tHudHideTimer); tHudHideTimer = null; }
+}
+
+let tHintTimer = null;
+function showTilawatHint(text) {
+  const h = el('tPageHint');
+  if (!h) return;
+  h.textContent = text;
+  h.classList.add('show');
+  if (tHintTimer) clearTimeout(tHintTimer);
+  tHintTimer = setTimeout(() => { h.classList.remove('show'); tHintTimer = null; }, 1300);
+}
+
+function goPrevTilawatPage() {
+  if (T.mode === 'scan') {
+    if (T.scanPage > 1) {
+      T.scanPage--;
+      renderTilawatStage();
+      showTilawatHint(`Page ${T.scanPage} / 1459`);
+    } else showTilawatHint('First Mushaf Page');
+    return;
+  }
+  if (T.activeIdx > 0) {
+    tilawatSelectAyah(T.activeIdx - 1, !el('quranAudio').paused);
+    showTilawatHint(`Ayah ${T.ayats[T.activeIdx].verse_key} (${T.activeIdx + 1}/${T.ayats.length})`);
+  } else showTilawatHint('Start of Surah');
+}
+function goNextTilawatPage() {
+  if (T.mode === 'scan') {
+    if (T.scanPage < 1459) {
+      T.scanPage++;
+      renderTilawatStage();
+      showTilawatHint(`Page ${T.scanPage} / 1459`);
+    } else showTilawatHint('Last Mushaf Page');
+    return;
+  }
+  if (T.activeIdx < T.ayats.length - 1) {
+    tilawatSelectAyah(T.activeIdx + 1, !el('quranAudio').paused);
+    showTilawatHint(`Ayah ${T.ayats[T.activeIdx].verse_key} (${T.activeIdx + 1}/${T.ayats.length})`);
+  } else showTilawatHint('End of Surah');
+}
+
+function applyScanZoom() {
+  const img = el('tScanImg');
+  const pct = Math.round(T.scanZoom * 100) + '%';
+  if (img) { img.style.maxWidth = pct; img.style.maxHeight = pct; }
+  const zv = el('tScanZoomVal');
+  if (zv) zv.textContent = pct;
+}
+function stepScanZoom(delta) {
+  T.scanZoom = Math.min(2.4, Math.max(0.6, +(T.scanZoom + delta).toFixed(2)));
+  applyScanZoom();
+  showTilawatHint(Math.round(T.scanZoom * 100) + '%');
+}
+function renderTilawatOcrBody() {
+  const body = el('tOcrBody');
+  if (!body) return;
+  body.innerHTML = (T.scanRows && T.scanRows.length)
+    ? T.scanRows.map(r => `<div class="border-b pb-2.5 last:border-0" style="border-color:var(--t-border);">
+        <div class="font-ar text-right text-lg leading-loose">${escapeHtml(r.ar)}</div>
+        <div class="font-ur text-right text-xs mt-1" style="color:var(--t-text-2);">${escapeHtml(r.ur)}</div>
+      </div>`).join('')
+    : `<p class="text-xs text-center py-6" style="color:var(--t-text-2);">No verbatim OCR text available for this page.</p>`;
+}
+function toggleTilawatOcr(force = null) {
+  const p = el('tOcrPanel');
+  if (!p) return;
+  const show = force !== null ? !!force : !p.classList.contains('open');
+  if (show) {
+    const t = el('tOcrTitle');
+    if (t) t.textContent = `Verbatim OCR — Page ${T.scanPage}`;
+    renderTilawatOcrBody();
+    p.classList.add('open');
+  } else {
+    p.classList.remove('open');
+  }
+  const b = el('tScanOcrBtn');
+  if (b) b.classList.toggle('active', show);
 }
 
 function init() {
@@ -4164,9 +4362,22 @@ el('packWbwList').addEventListener('click', async e => {
 // Tilawat Controls Listeners
 el('tCloseBtn').addEventListener('click', closeTilawatStudio);
 el('tSurahSelect').addEventListener('change', e => loadTilawatSurah(e.target.value));
-el('tSettingsBtn').addEventListener('click', () => el('tSettingsDrawer').classList.toggle('hidden'));
+el('tSettingsBtn').addEventListener('click', () => {
+  const d = el('tSettingsDrawer');
+  d.classList.toggle('hidden');
+  if (d.classList.contains('hidden')) scheduleHudAutoHide(); else cancelHudAutoHide();
+});
 el('tHideHudBtn').addEventListener('click', () => toggleTilawatHud(true));
-el('tRestoreHudBtn').addEventListener('click', () => toggleTilawatHud(false));
+el('tScanPrev').addEventListener('click', goPrevTilawatPage);
+el('tScanNext').addEventListener('click', goNextTilawatPage);
+el('tScanZoomIn').addEventListener('click', () => stepScanZoom(0.2));
+el('tScanZoomOut').addEventListener('click', () => stepScanZoom(-0.2));
+el('tScanOcrBtn').addEventListener('click', () => toggleTilawatOcr());
+el('tOcrClose').addEventListener('click', () => toggleTilawatOcr(false));
+el('tilawatOverlay').addEventListener('pointermove', () => { if (!T.hudHidden) scheduleHudAutoHide(); });
+el('tilawatOverlay').addEventListener('pointerdown', e => {
+  if (!T.hudHidden && e.target.closest('#tTopHud, #tBottomHud, #tOcrPanel')) scheduleHudAutoHide();
+});
 function syncFullscreenUi() {
   const btn = el('tFullscreenBtn');
   if (!btn) return;
@@ -4240,14 +4451,8 @@ el('tLoopToggle').addEventListener('click', () => {
   el('tLoopToggle').classList.toggle('active', T.loopEnabled);
   if (T.loopEnabled) showToast(`Looping Ayat ${T.loopFrom}–${T.loopTo}`);
 });
-el('tPrevAyahBtn').addEventListener('click', () => {
-  if (T.mode === 'scan') { if (T.scanPage > 1) { T.scanPage--; renderTilawatStage(); } return; }
-  tilawatSelectAyah(T.activeIdx - 1, !el('quranAudio').paused);
-});
-el('tNextAyahBtn').addEventListener('click', () => {
-  if (T.mode === 'scan') { if (T.scanPage < 1459) { T.scanPage++; renderTilawatStage(); } return; }
-  tilawatSelectAyah(T.activeIdx + 1, !el('quranAudio').paused);
-});
+el('tPrevAyahBtn').addEventListener('click', goPrevTilawatPage);
+el('tNextAyahBtn').addEventListener('click', goNextTilawatPage);
 el('tPrevSurahBtn').addEventListener('click', () => { if (state.surah > 1) loadTilawatSurah(state.surah - 1); });
 el('tNextSurahBtn').addEventListener('click', () => { if (state.surah < 114) loadTilawatSurah(state.surah + 1); });
 el('tPlayBtn').addEventListener('click', () => {
@@ -4293,29 +4498,56 @@ el('tSpeedBtn').addEventListener('click', () => {
 el('tScrollPlayBtn').addEventListener('click', () => T.scrolling ? stopTilawatScroll() : startTilawatScroll());
 el('tScrollSpeed').addEventListener('input', e => { T.scrollSpeed = Number(e.target.value); el('tScrollSpeedVal').textContent = T.scrollSpeed.toFixed(1) + 'x'; });
 
-// Click Ayah in Tilawat Stage + Touch Swipe
+// Tap Zones in Tilawat Stage: top = prev page, bottom = next page, center = toggle HUD (Moon+ Reader style)
+let tTapTimer = null;
 el('tStage').addEventListener('click', e => {
-  const card = e.target.closest('[data-tidx]');
-  if (card) {
-    const idx = Number(card.dataset.tidx);
-    if (T.hifzMode > 0 && (e.target.classList.contains('t-ar-txt') || e.target.classList.contains('t-tr-txt'))) {
-      e.target.classList.toggle('peeked');
-      return;
-    }
-    tilawatSelectAyah(idx, false);
+  if (!T.open) return;
+  if (e.target.closest('button, a, input, select, textarea, label, [onclick]')) return;
+  if (T.hifzMode > 0 && (e.target.classList.contains('t-ar-txt') || e.target.classList.contains('t-tr-txt'))) {
+    e.target.classList.toggle('peeked');
+    return;
   }
+  const r = el('tStage').getBoundingClientRect();
+  const y = e.clientY - r.top;
+  if (y < r.height * 0.3) { goPrevTilawatPage(); return; }
+  if (y > r.height * 0.7) { goNextTilawatPage(); return; }
+  if (tTapTimer) { clearTimeout(tTapTimer); tTapTimer = null; onTilawatStageDoubleTap(e); return; }
+  tTapTimer = setTimeout(() => { tTapTimer = null; toggleTilawatHud(); }, 300);
 });
-el('tStage').addEventListener('touchstart', e => { T.touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+function onTilawatStageDoubleTap(e) {
+  if (T.mode === 'scan') {
+    T.scanZoom = T.scanZoom > 1.01 ? 1 : 1.8;
+    applyScanZoom();
+    showTilawatHint(Math.round(T.scanZoom * 100) + '%');
+    return;
+  }
+  const card = e.target.closest('[data-tidx]');
+  if (card) tilawatSelectAyah(Number(card.dataset.tidx), false);
+}
+function tPinchDist(list) {
+  const a = list[0], b = list[1];
+  return Math.hypot(a.screenX - b.screenX, a.screenY - b.screenY) || 1;
+}
+el('tStage').addEventListener('touchstart', e => {
+  T.touchStartX = e.changedTouches[0].screenX;
+  T.touchStartY = e.changedTouches[0].screenY;
+  if (T.mode === 'scan' && e.touches.length === 2) T.pinch = { d: tPinchDist(e.touches), z: T.scanZoom };
+}, { passive: true });
+el('tStage').addEventListener('touchmove', e => {
+  if (T.pinch && e.touches.length === 2) {
+    e.preventDefault();
+    T.scanZoom = Math.min(2.4, Math.max(0.6, +(T.pinch.z * tPinchDist(e.touches) / T.pinch.d).toFixed(2)));
+    applyScanZoom();
+    T.suppressSwipeUntil = Date.now() + 450;
+  }
+}, { passive: false });
 el('tStage').addEventListener('touchend', e => {
-  if (T.mode !== 'focus' && T.mode !== 'scan') return;
+  if (T.pinch && e.touches.length < 2) T.pinch = null;
+  if (Date.now() < T.suppressSwipeUntil) return;
   const dx = e.changedTouches[0].screenX - T.touchStartX;
-  if (Math.abs(dx) > 55) {
-    if (T.mode === 'scan') {
-      T.scanPage = Math.max(1, Math.min(1459, T.scanPage + (dx < 0 ? 1 : -1)));
-      renderTilawatStage();
-    } else {
-      tilawatSelectAyah(T.activeIdx + (dx < 0 ? 1 : -1), !el('quranAudio').paused);
-    }
+  const dy = e.changedTouches[0].screenY - T.touchStartY;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (dx < 0) goNextTilawatPage(); else goPrevTilawatPage();
   }
 }, { passive: true });
 
@@ -4325,8 +4557,8 @@ document.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.key === 'Escape') { closeTilawatStudio(); }
   else if (e.key === ' ') { e.preventDefault(); el('tPlayBtn').click(); }
-  else if (e.key === 'ArrowRight') { el('tNextAyahBtn').click(); }
-  else if (e.key === 'ArrowLeft') { el('tPrevAyahBtn').click(); }
+  else if (e.key === 'ArrowRight' || e.key === 'PageDown') { goNextTilawatPage(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { goPrevTilawatPage(); }
   else if (e.key === 'f' || e.key === 'F') { el('tFullscreenBtn').click(); }
   else if (e.key === 'h' || e.key === 'H') { toggleTilawatHud(); }
   else if (e.key === '+' || e.key === '=') { T.fontSize = Math.min(62, T.fontSize + 2); syncTilawatSettingsUI(); renderTilawatStage(); }
