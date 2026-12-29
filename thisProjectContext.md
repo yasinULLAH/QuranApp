@@ -288,3 +288,25 @@ Inspected and ready to import if desired (not yet copied into `QuranApp`):
 - **Repository**: `https://github.com/yasinULLAH/QuranApp`
 - **Live GitHub Pages**: `https://yasinullah.github.io/QuranApp/`
 - **Developer**: Yasin Ullah — *Bannu Software Solutions* (WhatsApp: `0336-1593533`)
+
+---
+
+## Offline Completeness & UI Upgrade (Build `1798559123`)
+
+### Downloads
+- **Download Entire App Offline** now runs five explicit phases: Search + Roots → all 114 Surahs → all 62 translations/tafsirs → all 7 downloadable WBW packs (9 languages incl. built-in Urdu/English) → 30 Juz OCR packs (plus special pages) → all 1,459 Mushaf scans.
+- Added **Download All** for every pack category: 30 Juz OCR, all translations/tafsirs, and all WBW languages, both inside each pack tab and as one-click buttons in the Complete Offline Install card.
+- Added per-language/per-edition **download buttons directly inside the Word Analysis sheet, the Tilawat Tafsir/Translations panel, the Tilawat word panel, the Reader translation notice, the Reader PDF/OCR placeholder, and the language chips**.
+- Scan downloader now retries failed pages and reports partial failures instead of silently skipping them.
+- Added download concurrency guard, resumable pause handling, and clear step-by-step progress labels.
+
+### Fixes
+- `app://localhost` (Windows portable Electron build) is now treated as a fetchable local origin, so chunked data, editions, WBW packs, OCR, and scans load correctly in the EXE.
+- Built-in bundled scans are detected and counted as offline (no redundant 88 MB re-download in the EXE).
+- IndexedDB cache keys are only recorded after a successful write, so quota failures no longer show false "cached" states.
+- Active edition, WBW, and Surah memory caches are trimmed to prevent memory spikes while downloading the entire library.
+
+### UI / UX
+- New **Complete Offline Install** hero card with per-category plan chips (Surahs, Translations, WBW, Juz OCR, Scans) and live progress bars.
+- Redesigned Library stat cards, pack rows with Tafsir/Built-in badges, contextual Download All counts, and richer word-language rows.
+- Confirmation sheet shows the total download size before starting the full offline install.

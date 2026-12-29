@@ -539,6 +539,44 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* Floating download status pill */
+  #dlStatusBar {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, 94vw);
+    z-index: 55;
+    background: var(--surface-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid var(--accent);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    padding: 7px 9px;
+  }
+  #dlStatusBar:not(.hidden) { display: block; }
+  .dl-status-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dl-status-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .dl-status-track > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.2s linear;
+  }
+
   .ayah-badge {
     display: inline-flex;
     align-items: center;
@@ -1007,6 +1045,162 @@
     color: var(--accent);
   }
 
+  /* Offline library plan & stats */
+  .offline-stat {
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 9px 7px;
+    text-align: center;
+    min-width: 0;
+  }
+  .offline-stat .stat-num {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .offline-stat .stat-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  .plan-chip {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 9px;
+    min-width: 0;
+  }
+  .plan-chip .plan-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .plan-chip .plan-count {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .plan-bar > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .plan-chip.done {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .pack-row {
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .pack-row:hover { border-color: var(--accent); }
+  .pack-row.cached { background: var(--accent-soft); border-color: var(--accent); }
+  .pack-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .pack-badge.tafsir { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
+  .pack-badge.default { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  /* Word sheet language rows */
+  .ws-lang-row {
+    background: var(--surface-3);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .ws-lang-row.ready { border-color: var(--accent); background: var(--surface-2); }
+  .ws-lang-row.missing { border-style: dashed; }
+  .ws-lang-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-2);
+    flex-shrink: 0;
+    max-width: 46%;
+  }
+  .ws-lang-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .ws-lang-row.ready .ws-lang-dot { background: var(--accent); }
+  .ws-lang-val {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ws-dl-btn {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 8px;
+    border: 1.5px solid var(--accent);
+    background: var(--surface);
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .ws-dl-btn:hover { background: var(--accent-soft); }
+  .ws-dl-btn:active { transform: scale(0.94); }
+  .ws-dl-btn:disabled { opacity: 0.65; cursor: progress; }
+  .reader-dl-card {
+    background: var(--gold-soft);
+    border: 1.5px solid var(--gold);
+    border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .reader-dl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   </style>
 </head>
 <body>
@@ -1457,22 +1651,30 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div id="statCachedSurahs" class="text-lg font-extrabold" style="color:var(--accent);">0 / 114</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Surah Chunks Cached</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div class="offline-stat">
+              <div id="statCachedSurahs" class="stat-num">0 / 114</div>
+              <div class="stat-lbl">Surah Chunks</div>
             </div>
-            <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div id="statCachedEditions" class="text-lg font-extrabold" style="color:var(--accent);">0 / 62</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Editions Cached</div>
+            <div class="offline-stat">
+              <div id="statCachedEditions" class="stat-num">0 / 62</div>
+              <div class="stat-lbl">Translations &amp; Tafsirs</div>
             </div>
-            <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div id="statCachedOcr" class="text-lg font-extrabold" style="color:var(--accent);">0 / 30</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Juz PDF OCR Cached</div>
+            <div class="offline-stat">
+              <div id="statCachedWbw" class="stat-num">2 / 9</div>
+              <div class="stat-lbl">Word-by-Word Packs</div>
             </div>
-            <div class="rounded-xl p-3 border text-center" style="background:var(--surface-2);border-color:var(--border);">
-              <div id="libStreakStat" class="text-lg font-extrabold" style="color:var(--accent);">1 Day</div>
-              <div class="text-[11px] font-semibold" style="color:var(--text-2);">Reading Streak</div>
+            <div class="offline-stat">
+              <div id="statCachedOcr" class="stat-num">0 / 30</div>
+              <div class="stat-lbl">Juz OCR Packs</div>
+            </div>
+            <div class="offline-stat">
+              <div id="statCachedWebp" class="stat-num">0 / 1,459</div>
+              <div class="stat-lbl">Mushaf Scans</div>
+            </div>
+            <div class="offline-stat">
+              <div id="libStreakStat" class="stat-num">1 Day</div>
+              <div class="stat-lbl">Reading Streak</div>
             </div>
           </div>
 
@@ -1490,20 +1692,19 @@
             <button id="btnClearChunkCache" class="btn-outline px-3 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Clear Cache (<span id="statCacheSize">0 KB</span>)</button>
           </div>
 
-          <!-- Smart 1-Click Bulk Download Presets -->
-          <div class="rounded-xl p-3.5 border space-y-2.5" style="background:var(--surface-3);border-color:var(--border);">
-            <div class="text-xs font-extrabold flex items-center justify-between">
-              <span>One-Click Offline Packs (Selective Gradual Loading)</span>
-              <button id="btnCancelBulk" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-lg border" style="border-color:var(--accent);color:var(--accent);">Cancel</button>
+          <!-- Complete Offline Install (everything in one tap) -->
+          <div class="rounded-2xl p-3.5 sm:p-4 border space-y-3" style="background:var(--surface-2);border-color:var(--accent);">
+            <div class="flex flex-wrap items-start justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4" style="color:var(--accent);"></i>Complete Offline Install</div>
+                <p class="text-[11px] mt-1 max-w-xl leading-relaxed" style="color:var(--text-2);">One tap saves everything: all 114 Surahs, <strong>62 translations &amp; tafsirs</strong>, <strong>9 word-by-word languages</strong>, 30 Juz OCR packs, full search index, and all <strong>1,459 Mushaf scans</strong>. Approx. <strong id="offlineTotalSize">~220 MB</strong>.</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnCancelBulk" class="hidden text-[11px] font-bold px-2.5 py-1.5 rounded-lg border" style="border-color:var(--accent);color:var(--accent);">Pause</button>
+                <button id="btnPackEverything" class="btn-accent px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>Download Entire App Offline</button>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btnPackJuzAmma" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>Juz Amma (78–114)</button>
-              <button id="btnPackPopular" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i>Popular Surahs (Yasin, Kahf, Rahman, Mulk)</button>
-              <button id="btnPackSearch" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i>Full Search + 1,652 Roots</button>
-              <button id="btnPackAllSurahs" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="package-check" class="w-3.5 h-3.5"></i>All 114 Surahs Core</button>
-              <button id="btnPackAllWebp" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="images" class="w-3.5 h-3.5"></i>All 1,459 Mushaf Scans (87.7 MB)</button>
-              <button id="btnPackEverything" class="btn-accent px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>Download Entire App Offline</button>
-            </div>
+            <div id="offlinePlanBar" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
             <div id="chunkProgressWrap" class="hidden space-y-1.5 rounded-xl p-3 border" style="background:var(--surface);border-color:var(--border);">
               <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span id="chunkProgressText" class="truncate">Loading...</span>
@@ -1517,18 +1718,32 @@
                 <span id="chunkProgressEta">ETA --</span>
               </div>
             </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnPackJuzAmma" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>Juz Amma (78–114)</button>
+              <button id="btnPackPopular" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i>Popular Surahs</button>
+              <button id="btnPackSearch" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i>Full Search + Roots</button>
+              <button id="btnPackAllSurahs" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="package-check" class="w-3.5 h-3.5"></i>All 114 Surahs</button>
+              <button id="btnPackAllEditions" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="languages" class="w-3.5 h-3.5"></i>All 62 Translations</button>
+              <button id="btnPackAllWbw" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="spell-check-2" class="w-3.5 h-3.5"></i>All 9 WBW Languages</button>
+              <button id="btnPackAllOcr" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="scan-text" class="w-3.5 h-3.5"></i>All 30 Juz OCR</button>
+              <button id="btnPackAllWebp" class="btn-outline px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="images" class="w-3.5 h-3.5"></i>All 1,459 Scans (87.7 MB)</button>
+            </div>
           </div>
 
           <!-- Selective Pack Tabs: 30 Juzs | 62 Translations | 9 WBW Languages -->
-          <div class="space-y-3">
+          <div class="rounded-2xl border p-3 space-y-3" style="background:var(--surface-3);border-color:var(--border);">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex gap-1.5 flex-wrap">
                 <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs chip-active" data-psub="juzs">30 Juz Packs</button>
-                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="editions">62 Translations</button>
-                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="wbw">9 WBW Languages</button>
+                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="editions">Translations &amp; Tafsirs</button>
+                <button class="pack-sub btn-outline px-3 py-1.5 rounded-xl text-xs" data-psub="wbw">Word-by-Word</button>
               </div>
-              <input id="packFilterInput" type="search" placeholder="Filter editions..." class="hidden rounded-xl px-3 py-1 text-xs border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <input id="packFilterInput" type="search" placeholder="Filter editions..." class="hidden rounded-xl px-3 py-1 text-xs border" style="background:var(--surface);border-color:var(--border);color:var(--text);">
+                <button id="btnDownloadAllPacks" class="btn-accent px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="download-cloud" class="w-3.5 h-3.5"></i><span>Download All</span></button>
+              </div>
             </div>
+            <div id="packActiveSummary" class="text-[11px] font-semibold" style="color:var(--text-2);">Tap any pack to cache it for offline use.</div>
             <div id="packJuzGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div>
             <div id="packEditionsList" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1"></div>
             <div id="packWbwList" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
@@ -1685,10 +1900,16 @@
         <div id="wsPos" class="text-sm font-extrabold mt-1">—</div>
       </div>
     </div>
-    <div>
-      <h4 class="text-xs font-extrabold uppercase tracking-wider mb-2" style="color:var(--text-2);">All 9 Word-by-Word Languages</h4>
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--text-2);">Word-by-Word Languages</h4>
+          <p id="wsLangStatus" class="text-[10px] font-semibold" style="color:var(--text-2);">Checking available packs…</p>
+        </div>
+        <button id="wsDownloadAllWbw" class="btn-outline px-2.5 py-1.5 rounded-lg text-[10px] flex items-center gap-1"><i data-lucide="download" class="w-3 h-3"></i>Download All Missing</button>
+      </div>
       <div id="wsAllLangs" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-      <p id="wsDbHint" class="hidden text-[11px] mt-2 text-center" style="color:var(--text-2);">Load WBW language packs or SQLite DB in Library to view all 9 WBW languages and full Arabic root morphology.</p>
+      <p id="wsDbHint" class="hidden text-[11px] mt-1 text-center" style="color:var(--text-2);">Some language packs are not downloaded yet. Tap Download on any missing language, or use Download All Missing.</p>
     </div>
   </div>
 </div>
@@ -1916,6 +2137,21 @@
   <div id="tPageHint" role="status" aria-live="polite"></div>
 </div>
 
+<!-- Floating download status (visible on every tab while an offline pack is downloading) -->
+<div id="dlStatusBar" class="hidden" role="status" aria-live="polite">
+  <div class="dl-status-inner">
+    <i data-lucide="cloud-download" class="w-4 h-4 shrink-0" style="color:var(--accent);"></i>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <span id="dlStatusText" class="text-[11px] font-bold truncate">Downloading…</span>
+        <span id="dlStatusPct" class="text-[10px] font-extrabold tabular-nums shrink-0" style="color:var(--accent);">0%</span>
+      </div>
+      <div class="dl-status-track"><span id="dlStatusFill"></span></div>
+    </div>
+    <button id="dlStatusPause" class="btn-outline px-2 py-1 rounded-lg text-[10px] shrink-0">Pause</button>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="quranAudio" preload="none"></audio>
 
@@ -2054,7 +2290,10 @@ const state = {
   quizCurrent: null,
   noteEditingKey: null,
   wsActiveAyah: null,
+  wsActiveWord: null,
   wsActiveRoot: '',
+  wsExtraWbw: {},
+  webpCachedCount: null,
   confirmCallback: null,
   renderToken: 0,
   deferredInstallPrompt: null
@@ -2074,6 +2313,19 @@ function showToast(msg) {
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function isLocalAssetOrigin() {
+  const p = window.location.protocol;
+  return p === 'http:' || p === 'https:' || p === 'app:' || p === 'capacitor:' || p === 'ionic:' || p === 'ms-appx-web:';
+}
+
+function canUseOfflineCaches() {
+  return Boolean(window.caches) && isLocalAssetOrigin();
+}
+
+function pagesAreBundled() {
+  return window.location.protocol === 'app:' || window.location.protocol === 'ms-appx-web:';
 }
 
 function copyText(text) {
@@ -2253,6 +2505,8 @@ const ChunkStore = {
   cachedKeys: new Set(),
   cachedBytes: 0,
   bulkCancelled: false,
+  bulkRunning: false,
+  pagesTotalBytes: 0,
 
   async openIDB() {
     if (this.db) return this.db;
@@ -2284,14 +2538,14 @@ const ChunkStore = {
 
   async idbPut(key, value) {
     const d = await this.openIDB();
-    this.cachedKeys.add(key);
-    if (!d) return;
+    if (!d) return false;
     return new Promise(resolve => {
       try {
         const tx = d.transaction('chunks', 'readwrite');
         tx.objectStore('chunks').put(value, key);
-        tx.oncomplete = () => resolve(true);
+        tx.oncomplete = () => { this.cachedKeys.add(key); resolve(true); };
         tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch (e) { resolve(false); }
     });
   },
@@ -2363,7 +2617,7 @@ const ChunkStore = {
     if (this.folderMap[relPath]) {
       return JSON.parse(await this.folderMap[relPath].text());
     }
-    if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('googleusercontent')) {
+    if (isLocalAssetOrigin() && !window.location.hostname.includes('googleusercontent')) {
       const res = await fetch(`data/${relPath}`);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
@@ -2393,6 +2647,7 @@ const ChunkStore = {
         if (!this.cachedKeys.has('surah:1')) {
           this.loadSurah(1).catch(() => {});
         }
+        setTimeout(() => { this.autoLoadPreferredPacks().catch(() => {}); }, 900);
         return true;
       }
     } catch (e) {}
@@ -2469,6 +2724,7 @@ const ChunkStore = {
       }
     }
     if (data) this.memCache.surahs[surahNum] = data;
+    if (data) this.trimMemCache();
     return data;
   },
 
@@ -2484,7 +2740,10 @@ const ChunkStore = {
         updateChunkStatusUI();
       }
     }
-    if (data) this.memCache.editions[slug] = data;
+    if (data) {
+      this.memCache.editions[slug] = data;
+      this.trimMemCache();
+    }
     return data;
   },
 
@@ -2501,8 +2760,36 @@ const ChunkStore = {
         updateChunkStatusUI();
       }
     }
-    if (data) this.memCache.wbw[langCode] = data;
+    if (data) {
+      this.memCache.wbw[langCode] = data;
+      this.trimMemCache();
+    }
     return data;
+  },
+
+  trimMemCache() {
+    const sKeys = Object.keys(this.memCache.surahs);
+    if (sKeys.length > 6) {
+      for (const k of sKeys) {
+        if (Object.keys(this.memCache.surahs).length <= 6) break;
+        if (Number(k) !== state.surah) delete this.memCache.surahs[k];
+      }
+    }
+    const edKeys = Object.keys(this.memCache.editions);
+    if (edKeys.length > 10) {
+      const protect = new Set([...(state.activeLangs || [])]);
+      for (const k of edKeys) {
+        if (Object.keys(this.memCache.editions).length <= 10) break;
+        if (!protect.has(k)) delete this.memCache.editions[k];
+      }
+    }
+    const wbwKeys = Object.keys(this.memCache.wbw);
+    if (wbwKeys.length > 4) {
+      for (const k of wbwKeys) {
+        if (Object.keys(this.memCache.wbw).length <= 4) break;
+        if (k !== state.wbwLang) delete this.memCache.wbw[k];
+      }
+    }
   },
 
   async loadPdfJuz(juzNum) {
@@ -2553,6 +2840,23 @@ const ChunkStore = {
     return data;
   },
 
+  async autoLoadPreferredPacks() {
+    if (this.mode === 'starter') return;
+    const missing = state.activeLangs.filter(slug => !BUILTIN_EDITION_SLUGS.has(slug) && !this.memCache.editions[slug] && !this.cachedKeys.has(`edition:${slug}`));
+    let changed = false;
+    for (const slug of missing.slice(0, 4)) {
+      try { if (await this.loadEdition(slug)) changed = true; } catch (e) {}
+    }
+    const lc = state.wbwLang;
+    if (lc && lc !== 'ur' && lc !== 'en' && !this.memCache.wbw[lc] && !this.cachedKeys.has(`wbw:${lc}`)) {
+      try { await this.loadWbw(lc); } catch (e) {}
+    }
+    if (changed && state.tab === 'read' && !T.open) {
+      const y = window.scrollY;
+      renderReader().then(() => window.scrollTo(0, y)).catch(() => {});
+    }
+  },
+
   getJuzForPdfPage(pg) {
     if (this.manifest && Array.isArray(this.manifest.pdf_page_juz) && this.manifest.pdf_page_juz[pg] !== undefined) {
       return this.manifest.pdf_page_juz[pg];
@@ -2593,6 +2897,103 @@ function formatBytesShort(b) {
   return Math.max(1, Math.round(b / 1024)) + ' KB';
 }
 
+const BUILTIN_EDITION_SLUGS = new Set(['urd_fatehmuhammadja', 'alq_en.sahih']);
+const EXTRA_WBW_CODES = ['bn', 'hi', 'id', 'tr', 'ta', 'fa', 'inh'];
+const WBW_ORDER = ['ur', 'en', 'bn', 'hi', 'id', 'tr', 'ta', 'fa', 'inh'];
+const WEBP_TOTAL_PAGES = 1459;
+
+function getEditionChunks() {
+  const mf = ChunkStore.manifest;
+  if (mf && mf.chunks && mf.chunks.editions) {
+    return Object.entries(mf.chunks.editions)
+      .map(([slug, info]) => ({ slug, ...info }))
+      .sort((a, b) => String(a.language_name || a.slug).localeCompare(String(b.language_name || b.slug)) || a.slug.localeCompare(b.slug));
+  }
+  return STARTER_DATA.editions_meta.map(e => ({ slug: e.slug, language_name: e.language_name, author: e.author, bytes: 0, edition_type: '' }));
+}
+
+function getWbwChunks() {
+  const mf = ChunkStore.manifest;
+  const source = mf && mf.chunks && mf.chunks.wbw ? mf.chunks.wbw : {};
+  return WBW_ORDER.map(code => {
+    const info = source[code] || {};
+    return {
+      lc: code,
+      language_name: info.language_name || (WBW_LANG_NAMES[code] || code.toUpperCase()),
+      author: info.author || '',
+      bytes: info.bytes || 0,
+      built_in: Boolean(info.built_in) || code === 'ur' || code === 'en'
+    };
+  });
+}
+
+function isEditionCached(slug) {
+  return BUILTIN_EDITION_SLUGS.has(slug) || Boolean(state.db) || ChunkStore.cachedKeys.has(`edition:${slug}`);
+}
+
+function isWbwCached(code) {
+  return code === 'ur' || code === 'en' || Boolean(state.db) || ChunkStore.cachedKeys.has(`wbw:${code}`);
+}
+
+function wbwWordValue(wordId, code, w) {
+  if (w && w.langs && w.langs[code]) return w.langs[code];
+  if (code === 'ur') return (w && w.ur) || '';
+  if (code === 'en') return (w && w.en) || '';
+  const pack = ChunkStore.memCache.wbw[code];
+  if (pack && Array.isArray(pack.words) && wordId) return pack.words[wordId - 1] || '';
+  return '';
+}
+
+function countCachedKeys(prefix) {
+  let n = 0;
+  ChunkStore.cachedKeys.forEach(k => { if (k.startsWith(prefix)) n++; });
+  return n;
+}
+
+function getOfflinePlanData() {
+  const editions = getEditionChunks();
+  const wbws = getWbwChunks();
+  const editionCached = state.db ? editions.length : editions.filter(e => isEditionCached(e.slug)).length;
+  const wbwCached = state.db ? wbws.length : wbws.filter(w => w.built_in || ChunkStore.cachedKeys.has(`wbw:${w.lc}`)).length;
+  return [
+    { key: 'surahs', label: 'Surahs', done: countCachedKeys('surah:'), total: 114 },
+    { key: 'editions', label: 'Translations', done: editionCached, total: editions.length || 62 },
+    { key: 'wbw', label: 'Word-by-Word', done: wbwCached, total: wbws.length || 9 },
+    { key: 'ocr', label: 'Juz OCR', done: countCachedKeys('pdf_ocr:') - (ChunkStore.cachedKeys.has('pdf_ocr:0') ? 1 : 0), total: 30 },
+    { key: 'webp', label: 'Mushaf Scans', done: Math.min(state.webpCachedCount || 0, WEBP_TOTAL_PAGES), total: WEBP_TOTAL_PAGES }
+  ];
+}
+
+function updateOfflineTotalSize() {
+  const target = el('offlineTotalSize');
+  if (!target) return;
+  const mf = ChunkStore.manifest;
+  let bytes = 0;
+  if (mf && mf.chunks) {
+    const sum = group => Object.values(group || {}).reduce((a, v) => a + (v && v.bytes ? v.bytes : 0), 0);
+    bytes += sum(mf.chunks.surahs) + sum(mf.chunks.editions) + sum(mf.chunks.wbw) + sum(mf.chunks.pdf_ocr);
+    bytes += (mf.chunks.search && mf.chunks.search.core ? mf.chunks.search.core.bytes : 0);
+    bytes += (mf.chunks.search && mf.chunks.search.roots ? mf.chunks.search.roots.bytes : 0);
+  } else {
+    bytes = 126 * 1048576;
+  }
+  bytes += state.pagesTotalBytes || 87.7 * 1048576;
+  target.textContent = '~' + Math.round(bytes / 1048576) + ' MB';
+}
+
+function renderOfflinePlan() {
+  updateOfflineTotalSize();
+  const bar = el('offlinePlanBar');
+  if (!bar) return;
+  bar.innerHTML = getOfflinePlanData().map(it => {
+    const pct = it.total ? Math.min(100, Math.round((it.done / it.total) * 100)) : 0;
+    return `<div class="plan-chip ${it.done >= it.total && it.total ? 'done' : ''}" title="${it.done.toLocaleString()} of ${it.total.toLocaleString()} ${escapeHtml(it.label)} saved offline">
+      <div class="plan-head"><span>${escapeHtml(it.label)}</span><span class="plan-count">${it.done.toLocaleString()}/${it.total.toLocaleString()}</span></div>
+      <div class="plan-bar"><span style="width:${pct}%"></span></div>
+    </div>`;
+  }).join('');
+}
+
 function updateChunkStatusUI() {
   let sCount = 0, eCount = 0, oCount = 0;
   ChunkStore.cachedKeys.forEach(k => {
@@ -2600,11 +3001,16 @@ function updateChunkStatusUI() {
     else if (k.startsWith('edition:')) eCount++;
     else if (k.startsWith('pdf_ocr:') && k !== 'pdf_ocr:0') oCount++;
   });
+  const wCount = Math.min(WBW_ORDER.length, 2 + countCachedKeys('wbw:'));
+  const editionTotal = getEditionChunks().length || 62;
   if (el('statCachedSurahs')) el('statCachedSurahs').textContent = `${sCount} / 114`;
-  if (el('statCachedEditions')) el('statCachedEditions').textContent = `${eCount} / 62`;
+  if (el('statCachedEditions')) el('statCachedEditions').textContent = `${eCount} / ${editionTotal}`;
+  if (el('statCachedWbw')) el('statCachedWbw').textContent = `${wCount} / 9`;
   if (el('statCachedOcr')) el('statCachedOcr').textContent = `${oCount} / 30`;
+  if (el('statCachedWebp')) el('statCachedWebp').textContent = `${(state.webpCachedCount || 0).toLocaleString()} / ${WEBP_TOTAL_PAGES.toLocaleString()}`;
   if (el('statCacheSize')) el('statCacheSize').textContent = formatBytesShort(ChunkStore.cachedBytes);
   if (el('topPackCount')) el('topPackCount').textContent = sCount > 0 ? `${sCount}/114` : 'Packs';
+  renderOfflinePlan();
   if (!state.db) {
     if (ChunkStore.mode === 'http' || ChunkStore.mode === 'folder') {
       el('dbStatusBadge').textContent = ChunkStore.mode === 'http' ? `Auto-Chunks (${sCount}/114)` : `Folder Chunks (${sCount}/114)`;
@@ -2981,6 +3387,33 @@ async function renderReader(targetVerseKey = null) {
     </div>`;
   }
 
+  const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_muhammadtaqiusm', 'alq_en.sahih'];
+  const missingEditions = state.db ? [] : activeSlugs
+    .filter(slug => !BUILTIN_EDITION_SLUGS.has(slug) && !ChunkStore.memCache.editions[slug])
+    .map(slug => {
+      const info = getEditionChunks().find(e => e.slug === slug) || { slug, language_name: slug, bytes: 0, author: '' };
+      return info;
+    });
+  if (missingEditions.length) {
+    html += `<div class="reader-dl-card space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="text-xs font-extrabold flex items-center gap-1.5" style="color:var(--gold);">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>${missingEditions.length} selected translation${missingEditions.length > 1 ? 's are' : ' is'} not downloaded yet
+        </div>
+        <span class="text-[10px] font-semibold" style="color:var(--text-2);">Download once, then it works fully offline.</span>
+      </div>
+      <div class="space-y-1.5">
+        ${missingEditions.map(e => `<div class="reader-dl-row">
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold truncate">${escapeHtml(e.language_name || e.slug)}</div>
+            <div class="text-[10px] truncate" style="color:var(--text-2);">${escapeHtml(e.author || e.slug)} • ${formatBytesShort(e.bytes)}</div>
+          </div>
+          <button class="reader-dl-ed btn-accent px-3 py-1 rounded-lg text-[10px] shrink-0" data-ed="${escapeHtml(e.slug)}">Download</button>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
   const wbwLangLabel = WBW_LANG_NAMES[state.wbwLang] || state.wbwLang;
   const isHifz = state.mode === 'hifz';
 
@@ -3106,10 +3539,14 @@ async function renderPdfTablePages(sm, fromPg, toPg, append, token = null) {
       html += renderPdfRowsCardHtml(pg, pd);
     } else if (pd.needsDb) {
       hitNeedsDb = true;
+      const juzNum = ChunkStore.getJuzForPdfPage(pg);
       html += `<div class="card p-5 text-center space-y-2">
         <p class="text-sm font-bold">PDF Page ${pg} Verbatim Table Ready in Offline Juz OCR Pack</p>
-        <p class="text-xs" style="color:var(--text-2);">In Starter Mode, verbatim PDF tables are embedded for Al-Fatiha (p.3), Al-Baqarah (pp.4–5, 99–100), and Al-Ikhlas/Al-Falaq/An-Nas (pp.1448–1449). Download Juz OCR packs or load the SQLite DB in Library to view all 1,447 verbatim pages offline.</p>
-        <button class="btn-accent px-4 py-2 rounded-xl text-xs" onclick="switchTab('library')">Open Offline Pack Manager</button>
+        <p class="text-xs" style="color:var(--text-2);">In Starter Mode, verbatim PDF tables are embedded for Al-Fatiha (p.3), Al-Baqarah (pp.4–5, 99–100), and Al-Ikhlas/Al-Falaq/An-Nas (pp.1448–1449). Download this Juz OCR pack or load the SQLite DB in Library to view all 1,447 verbatim pages offline.</p>
+        <div class="flex flex-wrap justify-center gap-1.5">
+          <button class="btn-accent px-4 py-2 rounded-xl text-xs btn-dl-ocr-juz" data-juz="${juzNum}">Download Juz ${juzNum} OCR</button>
+          <button class="btn-outline px-4 py-2 rounded-xl text-xs" onclick="switchTab('library')">Open Offline Pack Manager</button>
+        </div>
       </div>`;
       break;
     }
@@ -3168,35 +3605,101 @@ function renderPdfRowsCardHtml(pg, pd) {
   </div>`;
 }
 
+function renderWordSheetLangs() {
+  const w = state.wsActiveWord;
+  if (!w) return;
+  const rows = WBW_ORDER.map(code => {
+    const label = WBW_LANG_NATIVE[code] || WBW_LANG_NAMES[code] || code;
+    const checked = Boolean(state.wsExtraWbw && Object.prototype.hasOwnProperty.call(state.wsExtraWbw, code));
+    const val = wbwWordValue(w.word_id, code, w) || (state.wsExtraWbw && state.wsExtraWbw[code]) || '';
+    const cached = isWbwCached(code);
+    const rtl = ['ur', 'fa'].includes(code);
+    return `<div class="ws-lang-row ${val ? 'ready' : 'missing'}">
+      <div class="ws-lang-label"><span class="ws-lang-dot"></span><span class="truncate">${escapeHtml(label)}</span></div>
+      ${val
+        ? `<span class="ws-lang-val ${rtl ? 'font-ur' : ''}" dir="${rtl ? 'rtl' : 'ltr'}">${escapeHtml(val)}</span>`
+        : checked || (cached && ChunkStore.memCache.wbw[code])
+          ? `<span class="ws-lang-val" style="color:var(--text-2);">—</span>`
+          : `<div class="flex items-center gap-1.5 shrink-0">
+             <span class="text-[10px] font-semibold" style="color:var(--text-2);">${cached ? 'Cached' : 'Not downloaded'}</span>
+             <button class="ws-dl-btn" data-ws-wbw="${code}">${cached ? 'Load' : 'Download'}</button>
+           </div>`}
+    </div>`;
+  }).join('');
+  el('wsAllLangs').innerHTML = rows;
+  const ready = WBW_ORDER.filter(code => wbwWordValue(w.word_id, code, w) || (state.wsExtraWbw && state.wsExtraWbw[code])).length;
+  const missing = WBW_ORDER.filter(code => !isWbwCached(code));
+  if (el('wsLangStatus')) el('wsLangStatus').textContent = `${ready} of 9 languages available • ${missing.length ? missing.length + ' pack(s) can be downloaded right here' : 'all packs saved offline'}`;
+  const allBtn = el('wsDownloadAllWbw');
+  if (allBtn) {
+    const onDemand = WBW_ORDER.filter(code => code !== 'ur' && code !== 'en' && !isWbwCached(code));
+    allBtn.classList.toggle('hidden', onDemand.length === 0);
+    allBtn.innerHTML = `<i data-lucide="download" class="w-3 h-3"></i>Download All Missing (${onDemand.length})`;
+  }
+  el('wsDbHint').classList.toggle('hidden', Boolean(state.db) || missing.length === 0);
+  safeIcons();
+}
+
+async function hydrateWordSheetLangs() {
+  const w = state.wsActiveWord;
+  if (!w || !w.word_id) return;
+  const pending = WBW_ORDER.filter(code => code !== 'ur' && code !== 'en' && !wbwWordValue(w.word_id, code, w) && !(state.wsExtraWbw && Object.prototype.hasOwnProperty.call(state.wsExtraWbw, code)) && ChunkStore.cachedKeys.has(`wbw:${code}`));
+  if (!pending.length) return;
+  for (const code of pending) {
+    const wasLoaded = Boolean(ChunkStore.memCache.wbw[code]);
+    try {
+      const pack = await ChunkStore.loadWbw(code);
+      if (pack && pack.words) state.wsExtraWbw[code] = pack.words[w.word_id - 1] || '';
+      if (!wasLoaded && code !== state.wbwLang) delete ChunkStore.memCache.wbw[code];
+    } catch (e) {}
+  }
+  if (state.wsActiveWord === w) renderWordSheetLangs();
+}
+
+async function downloadWbwForWord(code, btn) {
+  const w = state.wsActiveWord;
+  if (!w) return false;
+  const label = WBW_LANG_NAMES[code] || code;
+  const original = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = 'Downloading…'; }
+  try {
+    const res = await ChunkStore.loadWbw(code);
+    if (!res) throw new Error('unavailable');
+    if (res.words && w.word_id) state.wsExtraWbw[code] = res.words[w.word_id - 1] || '';
+    if (state.wsActiveWord === w) renderWordSheetLangs();
+    renderPackManager();
+    refreshStorageDiagnostics();
+    showToast(`${label} word meanings ready`);
+    return true;
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.innerHTML = original || 'Retry'; }
+    showToast(`Could not download ${label} — connect data/ folder or try again online`);
+    return false;
+  }
+}
+
 function openWordSheet(vk, loc) {
   const ay = (window.__currentAyats || []).find(a => a.verse_key === vk);
   if (!ay) return;
   const w = (ay.words || []).find(x => x.loc === loc);
   if (!w) return;
   state.wsActiveAyah = ay;
+  state.wsActiveWord = w;
   state.wsActiveRoot = w.rt || '';
+  state.wsExtraWbw = {};
 
   el('wsLocation').textContent = `Word ${w.loc}`;
   el('wsArabic').textContent = pickWordArabic(w);
   el('wsTranslit').textContent = w.tl || '—';
-  el('wsUrduDefault').textContent = w.ur || (w.langs && w.langs.ur) || '—';
-  el('wsEnglishDefault').textContent = w.en || (w.langs && w.langs.en) || '—';
+  el('wsUrduDefault').textContent = wbwWordValue(w.word_id, 'ur', w) || '—';
+  el('wsEnglishDefault').textContent = wbwWordValue(w.word_id, 'en', w) || '—';
   el('wsRoot').textContent = w.rt || '—';
   el('wsLemma').textContent = w.lm || '—';
   el('wsPos').textContent = w.pos || '—';
 
-  const langs = w.langs || { ur: w.ur, en: w.en };
-  const populatedCount = Object.values(langs).filter(Boolean).length;
-  el('wsDbHint').classList.toggle('hidden', populatedCount >= 5 || Boolean(state.db));
-  el('wsAllLangs').innerHTML = Object.entries(WBW_LANG_NATIVE).map(([code, label]) => {
-    const val = langs[code] || '—';
-    const isRtl = ['ur', 'fa'].includes(code);
-    return `<div class="rounded-xl px-3 py-2 border flex items-center justify-between gap-2" style="background:var(--surface-3);border-color:var(--border);">
-      <span class="text-[11px] font-bold shrink-0" style="color:var(--text-2);">${escapeHtml(label)}</span>
-      <span class="${isRtl ? 'font-ur text-right' : 'text-right'} text-xs font-bold">${escapeHtml(val)}</span>
-    </div>`;
-  }).join('');
+  renderWordSheetLangs();
   openSheet('wordSheet');
+  hydrateWordSheetLangs();
 }
 
 function highlightPlayingAyah(vk) {
@@ -3319,7 +3822,7 @@ function updateLightboxZoom() {
 async function resolveWebpUrl(pg, fname) {
   const blobKey = findWebpKey(pg, fname);
   if (blobKey) return state.webpBlobs[blobKey];
-  if (window.caches && window.location.protocol.startsWith('http')) {
+  if (canUseOfflineCaches()) {
     try {
       const wCache = await caches.open(WEBP_CACHE_NAME);
       const wHit = await wCache.match(`pages/${fname}`);
@@ -3368,7 +3871,7 @@ async function renderPdfPage(pg) {
     updateScanZoom();
     img.classList.remove('hidden');
     ph.classList.add('hidden');
-  } else if (window.location.protocol.startsWith('http') && window.location.hostname && !window.location.hostname.includes('googleusercontent')) {
+  } else if (isLocalAssetOrigin() && window.location.hostname && !window.location.hostname.includes('googleusercontent')) {
     img.onload = () => { img.classList.remove('hidden'); ph.classList.add('hidden'); updateScanZoom(); };
     img.onerror = () => { img.classList.add('hidden'); ph.classList.remove('hidden'); };
     img.src = `pages/${fname}`;
@@ -3852,6 +4355,26 @@ function loadNextQuizWord() {
   `).join('');
 }
 
+async function refreshWebpCacheCount() {
+  if (pagesAreBundled()) {
+    state.webpCachedCount = WEBP_TOTAL_PAGES;
+    if (el('webpCountPill')) el('webpCountPill').textContent = `${WEBP_TOTAL_PAGES.toLocaleString()} Scans Bundled`;
+    updateChunkStatusUI();
+    return;
+  }
+  if (!window.caches) { renderOfflinePlan(); return; }
+  try {
+    const wc = await caches.open(WEBP_CACHE_NAME);
+    state.webpCachedCount = (await wc.keys()).length;
+    if (el('webpCountPill')) {
+      el('webpCountPill').textContent = state.webpCachedCount
+        ? `${state.webpCachedCount.toLocaleString()} / ${WEBP_TOTAL_PAGES.toLocaleString()} Scans Cached`
+        : 'Scans: not saved';
+    }
+    updateChunkStatusUI();
+  } catch (e) { renderOfflinePlan(); }
+}
+
 async function refreshStorageDiagnostics() {
   if (el('swStatusPill')) {
     const swActive = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
@@ -3867,15 +4390,7 @@ async function refreshStorageDiagnostics() {
       el('storageQuotaText').textContent = `${formatBytesShort(ChunkStore.cachedBytes)} cached in IndexedDB`;
     }
   }
-  if (window.caches && el('webpCountPill') && state.webpCount === 0) {
-    try {
-      const wc = await caches.open(WEBP_CACHE_NAME);
-      const keys = await wc.keys();
-      if (keys.length) {
-        el('webpCountPill').textContent = `${keys.length.toLocaleString()} / 1,459 WebP Cached`;
-      }
-    } catch (e) {}
-  }
+  await refreshWebpCacheCount();
 }
 
 function renderLibraryTab() {
@@ -3975,7 +4490,9 @@ function renderLangCheckboxes() {
     : eds;
   el('langCheckboxes').innerHTML = filtered.map(e => {
     const active = state.activeLangs.includes(e.slug);
-    return `<button class="lang-chip btn-outline px-2.5 py-1 rounded-full text-[11px] ${active ? 'chip-active' : ''}" data-slug="${escapeHtml(e.slug)}">${escapeHtml(e.language_name)}${e.author ? ' (' + escapeHtml(e.author.split(' ')[0]) + ')' : ''}</button>`;
+    const saved = isEditionCached(e.slug);
+    const mark = saved ? '' : ' <span style="opacity:.75;">⤓</span>';
+    return `<button class="lang-chip btn-outline px-2.5 py-1 rounded-full text-[11px] ${active ? 'chip-active' : ''}" data-slug="${escapeHtml(e.slug)}" title="${saved ? 'Saved offline' : 'Not downloaded yet — tap to download'}">${escapeHtml(e.language_name)}${e.author ? ' (' + escapeHtml(e.author.split(' ')[0]) + ')' : ''}${mark}</button>`;
   }).join('') || `<span class="text-xs" style="color:var(--text-2);">No matching translation edition.</span>`;
 }
 
@@ -4056,15 +4573,39 @@ let currentPackSub = 'juzs';
 function renderPackManager() {
   updateChunkStatusUI();
   const mf = ChunkStore.manifest;
+  const editions = getEditionChunks();
+  const wbws = getWbwChunks();
+  const editionCached = editions.filter(e => isEditionCached(e.slug)).length;
+  const wbwCached = wbws.filter(w => w.built_in || ChunkStore.cachedKeys.has(`wbw:${w.lc}`)).length;
+  const ocrCached = countCachedKeys('pdf_ocr:') - (ChunkStore.cachedKeys.has('pdf_ocr:0') ? 1 : 0);
+
+  const allBtn = el('btnDownloadAllPacks');
+  if (allBtn) {
+    const span = allBtn.querySelector('span');
+    const label = currentPackSub === 'editions'
+      ? (editionCached >= editions.length ? 'All Translations Saved ✓' : `Download All (${editions.length - editionCached})`)
+      : currentPackSub === 'wbw'
+        ? (wbwCached >= wbws.length ? 'All WBW Saved ✓' : `Download All (${wbws.length - wbwCached})`)
+        : (ocrCached >= 30 ? 'All Juz Saved ✓' : `Download All (${30 - ocrCached})`);
+    if (span) span.textContent = label; else allBtn.textContent = label;
+  }
+  const summary = el('packActiveSummary');
+  if (summary) {
+    summary.textContent = currentPackSub === 'editions'
+      ? `${editionCached} of ${editions.length} translations & tafsirs cached offline. Tap Download on any missing pack.`
+      : currentPackSub === 'wbw'
+        ? `${wbwCached} of ${wbws.length} word-by-word languages ready. Urdu & English are built in; the other 7 download in one tap each.`
+        : `${ocrCached} of 30 Juz OCR packs cached. Each Juz pack also caches its Surahs and verbatim PDF rows.`;
+  }
 
   const jGrid = el('packJuzGrid');
   if (jGrid) {
     jGrid.innerHTML = STARTER_DATA.juzs.map(j => {
       const ocrCached = ChunkStore.cachedKeys.has(`pdf_ocr:${j.n}`);
       const sz = mf && mf.chunks && mf.chunks.pdf_ocr[String(j.n)] ? formatBytesShort(mf.chunks.pdf_ocr[String(j.n)].bytes) : '~215 KB';
-      return `<button class="chunk-tile ${ocrCached ? 'cached' : ''}" data-load-juz="${j.n}" title="Load Juz ${j.n} Surahs + PDF OCR">
+      return `<button class="chunk-tile ${ocrCached ? 'cached' : ''}" data-load-juz="${j.n}" title="Juz ${j.n}: cache its Surahs + PDF OCR pack">
         <div class="text-xs font-extrabold">Juz ${j.n}</div>
-        <div class="text-[10px] font-semibold mt-0.5">${ocrCached ? 'Cached ✓' : sz}</div>
+        <div class="text-[10px] font-semibold mt-0.5">${ocrCached ? 'Saved ✓' : 'Download ' + sz}</div>
       </button>`;
     }).join('');
   }
@@ -4072,49 +4613,56 @@ function renderPackManager() {
   const eList = el('packEditionsList');
   if (eList) {
     const q = (el('packFilterInput')?.value || '').trim().toLowerCase();
-    const eds = (mf && mf.chunks && mf.chunks.editions)
-      ? Object.entries(mf.chunks.editions).map(([slug, info]) => ({ slug, ...info }))
-      : STARTER_DATA.editions_meta.map(e => ({ slug: e.slug, language_name: e.language_name, author: e.author, bytes: 0 }));
-    const filtered = q ? eds.filter(e => (e.language_name || '').toLowerCase().includes(q) || (e.author || '').toLowerCase().includes(q) || e.slug.toLowerCase().includes(q)) : eds;
+    const filtered = q
+      ? editions.filter(e => (e.language_name || '').toLowerCase().includes(q) || (e.author || '').toLowerCase().includes(q) || e.slug.toLowerCase().includes(q) || (e.edition_type || '').toLowerCase().includes(q))
+      : editions;
     eList.innerHTML = filtered.map(e => {
-      const isDefault = e.slug === 'urd_fatehmuhammadja' || e.slug === 'alq_en.sahih';
-      const cached = isDefault || ChunkStore.cachedKeys.has(`edition:${e.slug}`);
-      return `<div class="rounded-xl p-2.5 border flex items-center justify-between gap-2" style="background:var(--surface-2);border-color:${cached ? 'var(--accent)' : 'var(--border)'};">
-        <div class="min-w-0">
-          <div class="text-xs font-extrabold truncate">${escapeHtml(e.language_name || e.slug)}</div>
-          <div class="text-[10px] truncate" style="color:var(--text-2);">${escapeHtml(e.author || e.slug)} • ${isDefault ? 'Built-in' : formatBytesShort(e.bytes)}</div>
+      const cached = isEditionCached(e.slug);
+      const active = state.activeLangs.includes(e.slug);
+      const isTafsir = e.edition_type === 'tafsir';
+      return `<div class="pack-row ${cached ? 'cached' : ''}">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-extrabold truncate">${escapeHtml(e.language_name || e.slug)}</span>
+            ${isTafsir ? `<span class="pack-badge tafsir">Tafsir</span>` : ''}
+            ${BUILTIN_EDITION_SLUGS.has(e.slug) ? `<span class="pack-badge default">Built-in</span>` : ''}
+          </div>
+          <div class="text-[10px] truncate" style="color:var(--text-2);">${escapeHtml(e.author || e.slug)} • ${BUILTIN_EDITION_SLUGS.has(e.slug) ? 'In every Surah' : formatBytesShort(e.bytes)}</div>
         </div>
-        <button class="${cached ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-ed="${escapeHtml(e.slug)}">${cached ? 'Loaded ✓' : 'Load'}</button>
+        <button class="${active ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-ed="${escapeHtml(e.slug)}">${active ? 'Active ✓' : cached ? 'Enable' : 'Download'}</button>
       </div>`;
-    }).join('');
+    }).join('') || `<div class="text-xs py-4 text-center col-span-full" style="color:var(--text-2);">No translation matches this filter.</div>`;
   }
 
   const wList = el('packWbwList');
   if (wList) {
-    const wbws = (mf && mf.chunks && mf.chunks.wbw)
-      ? Object.entries(mf.chunks.wbw).map(([lc, info]) => ({ lc, ...info }))
-      : [
-          { lc: 'ur', language_name: 'Urdu (Shah Rafi-ud-Deen)', built_in: true, bytes: 0 },
-          { lc: 'en', language_name: 'English WBW', built_in: true, bytes: 0 },
-          { lc: 'bn', language_name: 'Bengali WBW', bytes: 1800000 },
-          { lc: 'hi', language_name: 'Hindi WBW', bytes: 1800000 },
-          { lc: 'id', language_name: 'Indonesian WBW', bytes: 1500000 },
-          { lc: 'tr', language_name: 'Turkish WBW', bytes: 1500000 },
-          { lc: 'fa', language_name: 'Persian WBW', bytes: 1600000 },
-          { lc: 'ta', language_name: 'Tamil WBW', bytes: 2100000 },
-          { lc: 'inh', language_name: 'Ingush WBW', bytes: 1900000 }
-        ];
     wList.innerHTML = wbws.map(w => {
       const cached = w.built_in || ChunkStore.cachedKeys.has(`wbw:${w.lc}`);
-      return `<div class="rounded-xl p-2.5 border flex items-center justify-between gap-2" style="background:var(--surface-2);border-color:${cached ? 'var(--accent)' : 'var(--border)'};">
-        <div class="min-w-0">
-          <div class="text-xs font-extrabold truncate">${escapeHtml(w.language_name || w.lc.toUpperCase())}</div>
-          <div class="text-[10px]" style="color:var(--text-2);">${w.built_in ? 'Built into every Surah chunk' : formatBytesShort(w.bytes)}</div>
+      const active = state.wbwLang === w.lc;
+      return `<div class="pack-row ${cached ? 'cached' : ''}">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-extrabold truncate">${escapeHtml(w.language_name || w.lc.toUpperCase())}</span>
+            ${w.built_in ? `<span class="pack-badge default">Built-in</span>` : ''}
+          </div>
+          <div class="text-[10px] truncate" style="color:var(--text-2);">${w.built_in ? 'Included with every Surah chunk' : escapeHtml(w.author || '') + ' • ' + formatBytesShort(w.bytes)}</div>
         </div>
-        <button class="${cached ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-wbw="${escapeHtml(w.lc)}">${cached ? 'Ready ✓' : 'Load'}</button>
+        <button class="${active ? 'btn-accent' : 'btn-outline'} px-2.5 py-1 rounded-lg text-[10px] shrink-0" data-load-wbw="${escapeHtml(w.lc)}">${active ? 'Active ✓' : cached ? 'Use' : 'Download'}</button>
       </div>`;
     }).join('');
   }
+}
+
+function editionDownloadTasks() {
+  return getEditionChunks().map(e => ({ name: e.language_name || e.slug, fn: () => ChunkStore.loadEdition(e.slug) }));
+}
+
+function wbwDownloadTasks() {
+  return getWbwChunks().filter(w => !w.built_in).map(w => ({ name: w.language_name || w.lc, fn: () => ChunkStore.loadWbw(w.lc) }));
+}
+
+function ocrDownloadTasks() {
+  return Array.from({ length: 30 }, (_, i) => ({ name: `Juz ${i + 1} PDF OCR`, fn: () => ChunkStore.loadPdfJuz(i + 1) }));
 }
 
 function fmtEta(sec) {
@@ -4139,161 +4687,278 @@ function setProgressUi(text, pct, countText, sizeText, speedText, etaText) {
   if (el('chunkProgressSize')) el('chunkProgressSize').textContent = sizeText || '';
   if (el('chunkProgressSpeed')) el('chunkProgressSpeed').textContent = speedText || '';
   if (el('chunkProgressEta')) el('chunkProgressEta').textContent = etaText || '';
+  if (el('dlStatusBar')) {
+    el('dlStatusBar').classList.remove('hidden');
+    if (el('dlStatusText')) el('dlStatusText').textContent = text;
+    if (el('dlStatusPct')) el('dlStatusPct').textContent = pct;
+    if (el('dlStatusFill') && !isNaN(numPct)) el('dlStatusFill').style.width = `${Math.max(0, Math.min(100, numPct))}%`;
+    if (el('dlStatusPause')) el('dlStatusPause').textContent = 'Pause';
+  }
 }
 
-async function runBulkChunkDownload(label, tasks, skipModeCheck) {
-  if (!skipModeCheck && ChunkStore.mode === 'starter') {
-    showToast('Start local server (start_faiq_ul_bayan.py) or tap Connect data/ Folder first');
-    return;
-  }
-  ChunkStore.bulkCancelled = false;
-  el('btnCancelBulk').classList.remove('hidden');
-  const startMs = performance.now();
-  let done = 0;
-  for (const t of tasks) {
-    if (ChunkStore.bulkCancelled) break;
-    const elapsed = (performance.now() - startMs) / 1000;
-    const rate = done > 0 && elapsed > 0.2 ? done / elapsed : 0;
-    const eta = rate > 0 ? (tasks.length - done) / rate : 0;
-    const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 100;
+function hideDownloadStatus() {
+  if (el('dlStatusBar')) el('dlStatusBar').classList.add('hidden');
+}
+
+async function runBulkChunkDownload(label, tasks, skipModeCheck, nested) {
+  if (ChunkStore.bulkRunning && !nested) { showToast('A download is already running'); return false; }
+  if (!nested) ChunkStore.bulkRunning = true;
+  try {
+    if (ChunkStore.mode === 'starter') {
+      const ok = await ChunkStore.initAutoDetect().catch(() => false);
+      if (!ok || ChunkStore.mode === 'starter') {
+        showToast('Start local server (start_faiq_ul_bayan.py) or tap Connect data/ Folder first');
+        return false;
+      }
+    }
+    ChunkStore.bulkCancelled = false;
+    el('btnCancelBulk').classList.remove('hidden');
+    const startMs = performance.now();
+    let done = 0;
+    let failures = 0;
+    for (const t of tasks) {
+      if (ChunkStore.bulkCancelled) break;
+      const elapsed = (performance.now() - startMs) / 1000;
+      const rate = done > 0 && elapsed > 0.2 ? done / elapsed : 0;
+      const eta = rate > 0 ? (tasks.length - done) / rate : 0;
+      const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 100;
+      setProgressUi(
+        `${label}: ${t.name}`,
+        `${pct}%`,
+        `${done} / ${tasks.length} items`,
+        '',
+        rate > 0 ? `${rate.toFixed(1)} /s` : 'Starting...',
+        done > 0 ? `ETA ${fmtEta(eta)}` : 'ETA --'
+      );
+      try {
+        const res = await t.fn();
+        if (!res) failures++;
+      } catch (e) { failures++; }
+      done++;
+      if (done % 5 === 0) renderOfflinePlan();
+    }
+    const stopped = ChunkStore.bulkCancelled;
     setProgressUi(
-      `${label}: ${t.name}`,
-      `${pct}%`,
+      stopped ? `Paused after ${done} of ${tasks.length}` : (failures ? `${label} finished with ${failures} skipped` : `${label} ready offline`),
+      stopped ? `${Math.round((done / Math.max(1, tasks.length)) * 100)}%` : '100%',
       `${done} / ${tasks.length} items`,
       '',
-      rate > 0 ? `${rate.toFixed(1)} /s` : 'Starting...',
-      done > 0 ? `ETA ${fmtEta(eta)}` : 'ETA --'
+      stopped ? 'Paused — tap again to resume' : failures ? 'Some items unavailable' : 'Complete',
+      stopped ? 'Resumable' : 'ETA 0:00'
     );
-    try { await t.fn(); } catch (e) {}
-    done++;
+    el('btnCancelBulk').classList.add('hidden');
+    renderPackManager();
+    refreshStorageDiagnostics();
+    if (!nested) hideDownloadStatus();
+    if (!nested) showToast(stopped ? 'Download paused' : failures ? `${label}: ${failures} items unavailable` : `${label} ready offline!`);
+    return !stopped && failures === 0;
+  } finally {
+    if (!nested) ChunkStore.bulkRunning = false;
   }
-  const stopped = ChunkStore.bulkCancelled;
-  setProgressUi(
-    stopped ? `Paused after ${done} of ${tasks.length}` : `${label} ready offline`,
-    stopped ? `${Math.round((done / Math.max(1, tasks.length)) * 100)}%` : '100%',
-    `${done} / ${tasks.length} items`,
-    '',
-    stopped ? 'Stopped' : 'Complete',
-    stopped ? 'Resumable' : 'ETA 0:00'
-  );
-  el('btnCancelBulk').classList.add('hidden');
-  renderPackManager();
-  refreshStorageDiagnostics();
-  showToast(stopped ? 'Download paused' : `${label} ready offline!`);
 }
 
 const WEBP_CACHE_NAME = 'faiq-webp-offline-v1';
 
-async function downloadAllWebpOffline() {
-  if (!window.caches || !window.location.protocol.startsWith('http')) {
-    showToast('Offline WebP download requires HTTP/HTTPS or the installed app. On file:// use Attach pages/ Folder.');
-    return;
+async function downloadAllWebpOffline(nested) {
+  if (pagesAreBundled()) {
+    state.webpCachedCount = WEBP_TOTAL_PAGES;
+    if (!nested) showToast('All Mushaf scans are already bundled with this app');
+    updateChunkStatusUI();
+    return true;
   }
-  ChunkStore.bulkCancelled = false;
-  el('btnCancelBulk').classList.remove('hidden');
-  setProgressUi('Loading Mushaf page index...', '0%', '0 / 1,459', '', 'Preparing...', 'ETA --');
-  let listData;
+  if (!canUseOfflineCaches()) {
+    showToast('Offline scan download requires HTTP/HTTPS or the installed app. On file:// use Attach pages/ Folder.');
+    return false;
+  }
+  if (ChunkStore.bulkRunning && !nested) { showToast('A download is already running'); return false; }
+  if (!nested) ChunkStore.bulkRunning = true;
   try {
-    const res = await fetch('data/pages_list.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    listData = await res.json();
-  } catch (err) {
-    setProgressUi(`Could not load page index: ${err.message}`, '0%', '', '', 'Error', 'ETA --');
-    el('btnCancelBulk').classList.add('hidden');
-    showToast('Could not load data/pages_list.json');
-    return;
-  }
-
-  const files = listData.files || [];
-  const totalCount = files.length;
-  const totalBytes = listData.total_bytes || files.reduce((a, b) => a + (b[1] || 0), 0);
-  const cache = await caches.open(WEBP_CACHE_NAME);
-
-  let doneCount = 0;
-  let doneBytes = 0;
-  let fetchedBytes = 0;
-  let failedCount = 0;
-  let cursor = 0;
-  const startMs = performance.now();
-  const updateUi = (activeName) => {
-    const elapsed = (performance.now() - startMs) / 1000;
-    const speed = elapsed > 0.25 ? fetchedBytes / elapsed : 0;
-    const remaining = Math.max(0, totalBytes - doneBytes);
-    const eta = speed > 1024 ? remaining / speed : 0;
-    const pct = totalBytes > 0 ? Math.min(100, (doneBytes / totalBytes) * 100) : (doneCount / Math.max(1, totalCount)) * 100;
-    setProgressUi(
-      `Saving Mushaf Scans: ${activeName}`,
-      `${Math.round(pct)}%`,
-      `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
-      `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
-      speed > 1024 ? `${(speed / 1048576).toFixed(2)} MB/s` : 'Checking cache...',
-      speed > 1024 ? `ETA ${fmtEta(eta)}` : 'ETA --'
-    );
-  };
-
-  const workers = Array.from({ length: 6 }, async () => {
-    while (!ChunkStore.bulkCancelled) {
-      const idx = cursor++;
-      if (idx >= totalCount) break;
-      const [name, sz] = files[idx];
-      const url = `pages/${name}`;
-      try {
-        const hit = await cache.match(url);
-        if (hit) {
-          doneCount++;
-          doneBytes += sz || 0;
-          if (doneCount % 25 === 0 || doneCount === totalCount) updateUi(name);
-          continue;
-        }
-        const resp = await fetch(url);
-        if (resp && resp.ok) {
-          await cache.put(url, resp.clone());
-          fetchedBytes += sz || 0;
-        } else {
-          failedCount++;
-        }
-      } catch (e) {
-        failedCount++;
-      }
-      doneCount++;
-      doneBytes += sz || 0;
-      if (doneCount % 4 === 0 || doneCount === totalCount) updateUi(name);
+    ChunkStore.bulkCancelled = false;
+    el('btnCancelBulk').classList.remove('hidden');
+    setProgressUi('Loading Mushaf page index…', '0%', `0 / ${WEBP_TOTAL_PAGES}`, '', 'Preparing...', 'ETA --');
+    let listData;
+    try {
+      const res = await fetch('data/pages_list.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      listData = await res.json();
+    } catch (err) {
+      setProgressUi(`Could not load page index: ${err.message}`, '0%', '', '', 'Error', 'ETA --');
+      el('btnCancelBulk').classList.add('hidden');
+      if (!nested) hideDownloadStatus();
+      showToast('Could not load data/pages_list.json');
+      return false;
     }
-  });
 
-  await Promise.all(workers);
-  const stopped = ChunkStore.bulkCancelled;
-  const pctFinal = totalCount ? Math.round((doneCount / totalCount) * 100) : 100;
-  setProgressUi(
-    stopped
-      ? `Paused (${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} cached)`
-      : (failedCount ? `Cached with ${failedCount} skipped` : 'All 1,459 Mushaf scans cached offline!'),
-    stopped ? `${pctFinal}%` : '100%',
-    `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
-    `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
-    stopped ? 'Stopped' : 'Offline Ready',
-    stopped ? 'Tap again to resume' : 'ETA 0:00'
-  );
-  if (el('webpCountPill')) {
-    el('webpCountPill').textContent = `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} WebP Cached`;
+    const files = listData.files || [];
+    const totalCount = files.length;
+    const totalBytes = listData.total_bytes || files.reduce((a, b) => a + (b[1] || 0), 0);
+    ChunkStore.pagesTotalBytes = totalBytes;
+    const cache = await caches.open(WEBP_CACHE_NAME);
+
+    let doneCount = 0;
+    let doneBytes = 0;
+    let fetchedBytes = 0;
+    let failedCount = 0;
+    const failedFiles = [];
+    let cursor = 0;
+    const startMs = performance.now();
+    const updateUi = (activeName) => {
+      const elapsed = (performance.now() - startMs) / 1000;
+      const speed = elapsed > 0.25 ? fetchedBytes / elapsed : 0;
+      const remaining = Math.max(0, totalBytes - doneBytes);
+      const eta = speed > 1024 ? remaining / speed : 0;
+      const pct = totalBytes > 0 ? Math.min(100, (doneBytes / totalBytes) * 100) : (doneCount / Math.max(1, totalCount)) * 100;
+      setProgressUi(
+        `Mushaf scans: ${activeName}`,
+        `${Math.round(pct)}%`,
+        `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
+        `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
+        speed > 1024 ? `${(speed / 1048576).toFixed(2)} MB/s` : 'Checking cache...',
+        speed > 1024 ? `ETA ${fmtEta(eta)}` : 'ETA --'
+      );
+    };
+
+    const workers = Array.from({ length: 6 }, async () => {
+      while (!ChunkStore.bulkCancelled) {
+        const idx = cursor++;
+        if (idx >= totalCount) break;
+        const [name, sz] = files[idx];
+        const url = `pages/${name}`;
+        try {
+          const hit = await cache.match(url);
+          if (hit) {
+            doneCount++;
+            doneBytes += sz || 0;
+            if (doneCount % 25 === 0 || doneCount === totalCount) updateUi(name);
+            continue;
+          }
+          const resp = await fetch(url);
+          if (resp && resp.ok) {
+            await cache.put(url, resp.clone());
+            fetchedBytes += sz || 0;
+          } else {
+            failedCount++;
+            failedFiles.push(name);
+          }
+        } catch (e) {
+          failedCount++;
+          failedFiles.push(name);
+        }
+        doneCount++;
+        doneBytes += sz || 0;
+        if (doneCount % 4 === 0 || doneCount === totalCount) updateUi(name);
+      }
+    });
+
+    await Promise.all(workers);
+    const stopped = ChunkStore.bulkCancelled;
+
+    if (!stopped && failedFiles.length) {
+      setProgressUi(`Retrying ${failedFiles.length} failed scan(s)…`, '99%', `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`, `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`, 'Retrying...', 'ETA --');
+      let retried = 0;
+      for (const name of failedFiles.slice()) {
+        if (ChunkStore.bulkCancelled) break;
+        try {
+          const resp = await fetch(`pages/${name}`);
+          if (resp && resp.ok) { await cache.put(`pages/${name}`, resp.clone()); failedCount--; }
+        } catch (e) {}
+        retried++;
+        if (retried % 5 === 0) setProgressUi(`Retrying failed scans (${retried}/${failedFiles.length})…`, '99%', `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`, `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`, 'Retrying...', 'ETA --');
+      }
+    }
+
+    const keys = await cache.keys();
+    state.webpCachedCount = keys.length;
+    if (el('webpCountPill')) {
+      el('webpCountPill').textContent = `${state.webpCachedCount.toLocaleString()} / ${totalCount.toLocaleString()} Scans Cached`;
+    }
+    const pctFinal = totalCount ? Math.round((doneCount / totalCount) * 100) : 100;
+    setProgressUi(
+      stopped
+        ? `Paused (${state.webpCachedCount.toLocaleString()} scans saved)`
+        : (failedCount ? `${failedCount} scan(s) could not be cached` : `All ${totalCount.toLocaleString()} Mushaf scans saved offline!`),
+      stopped ? `${pctFinal}%` : '100%',
+      `${state.webpCachedCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
+      `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
+      stopped ? 'Paused' : failedCount ? 'Retry needed' : 'Offline Ready',
+      stopped ? 'Tap again to resume' : 'ETA 0:00'
+    );
+    el('btnCancelBulk').classList.add('hidden');
+    renderPackManager();
+    refreshStorageDiagnostics();
+    if (!nested) hideDownloadStatus();
+    if (!nested) showToast(stopped ? 'Scan download paused — progress saved' : 'All Mushaf scans saved for offline use!');
+    return !stopped && failedCount === 0;
+  } finally {
+    if (!nested) ChunkStore.bulkRunning = false;
   }
-  el('btnCancelBulk').classList.add('hidden');
-  refreshStorageDiagnostics();
-  showToast(stopped ? 'WebP download paused — progress saved' : 'All Mushaf scans saved for offline use!');
 }
 
 async function downloadEntireAppOffline() {
-  if (ChunkStore.mode !== 'starter') {
-    const tasks = [
-      { name: '6,236-Ayah Search Index', fn: () => ChunkStore.loadSearchCore() },
-      { name: '1,652 Arabic Roots Index', fn: () => ChunkStore.loadRootsIndex() }
-    ];
-    for (let s = 1; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
-    for (let j = 1; j <= 30; j++) tasks.push({ name: `Juz ${j} PDF OCR`, fn: () => ChunkStore.loadPdfJuz(j) });
-    await runBulkChunkDownload('Core Data + OCR', tasks, true);
-    if (ChunkStore.bulkCancelled) return;
+  if (ChunkStore.bulkRunning) { showToast('A download is already running'); return; }
+  if (pagesAreBundled()) {
+    state.webpCachedCount = WEBP_TOTAL_PAGES;
+    refreshStorageDiagnostics();
+    showToast('This installed app already includes all Quran data and Mushaf scans offline');
+    return;
   }
-  await downloadAllWebpOffline();
+  if (ChunkStore.mode === 'starter') {
+    const ok = await ChunkStore.initAutoDetect().catch(() => false);
+    if (!ok || ChunkStore.mode === 'starter') {
+      showToast('Open the app via HTTP (start_faiq_ul_bayan.py) or Connect data/ folder first');
+      return;
+    }
+  }
+  ChunkStore.bulkRunning = true;
+  ChunkStore.bulkCancelled = false;
+  try {
+    const editions = getEditionChunks();
+    const wbws = getWbwChunks().filter(w => !w.built_in);
+    const phases = [
+      {
+        label: 'Step 1/5 · Search & Roots',
+        tasks: [
+          { name: '6,236-Ayah Search Index', fn: () => ChunkStore.loadSearchCore() },
+          { name: '1,652 Arabic Roots Index', fn: () => ChunkStore.loadRootsIndex() }
+        ]
+      },
+      {
+        label: 'Step 2/5 · All 114 Surahs',
+        tasks: Array.from({ length: 114 }, (_, i) => ({ name: `Surah ${i + 1}`, fn: () => ChunkStore.loadSurah(i + 1) }))
+      },
+      {
+        label: 'Step 3/5 · Translations & Tafsirs',
+        tasks: editions.map(e => ({ name: e.language_name || e.slug, fn: () => ChunkStore.loadEdition(e.slug) }))
+      },
+      {
+        label: 'Step 4/5 · Word-by-Word Packs',
+        tasks: wbws.map(w => ({ name: w.language_name || w.lc, fn: () => ChunkStore.loadWbw(w.lc) }))
+      },
+      {
+        label: 'Step 5/5 · Juz OCR Packs',
+        tasks: [{ name: 'Special Pages OCR', fn: () => ChunkStore.loadPdfJuz(0) }, ...ocrDownloadTasks()]
+      }
+    ];
+    for (const ph of phases) {
+      if (ChunkStore.bulkCancelled) break;
+      await runBulkChunkDownload(ph.label, ph.tasks, true, true);
+      renderOfflinePlan();
+    }
+    if (ChunkStore.bulkCancelled) {
+      showToast('Download paused — tap Download Entire App Offline again to resume');
+      return;
+    }
+    setProgressUi('Step 5/5 · Starting 1,459 Mushaf scans (87.7 MB)…', '0%', `0 / ${WEBP_TOTAL_PAGES}`, '', 'Preparing scans...', 'ETA --');
+    await new Promise(r => setTimeout(r, 250));
+    const scansOk = await downloadAllWebpOffline(true);
+    renderOfflinePlan();
+    if (ChunkStore.bulkCancelled) showToast('Download paused — tap Download Entire App Offline again to resume');
+    else if (!scansOk) showToast('All text data saved offline. Mushaf scans need HTTP/HTTPS or the installed app.');
+    else showToast('Entire app is now available offline!');
+  } finally {
+    ChunkStore.bulkRunning = false;
+    hideDownloadStatus();
+  }
 }
 
 const T = {
@@ -4643,7 +5308,7 @@ async function renderTilawatStage() {
     const m = pd.meta || {};
     const fname = m.webp_filename || `p${String(pg).padStart(4, '0')}.webp`;
     const blobUrl = await resolveWebpUrl(pg, fname);
-    const src = blobUrl || (window.location.protocol.startsWith('http') && !window.location.hostname.includes('googleusercontent') ? `pages/${fname}` : '');
+    const src = blobUrl || (isLocalAssetOrigin() && !window.location.hostname.includes('googleusercontent') ? `pages/${fname}` : '');
     const nightFilter = (T.theme === 'oled' || T.theme === 'emerald') ? 'invert(0.92) hue-rotate(180deg)' : (T.theme === 'sepia' ? 'sepia(0.35)' : 'none');
     T.scanRows = pd.rows || [];
     inner.innerHTML = `<div class="t-page-wrap" id="tPageWrap">
@@ -5001,9 +5666,15 @@ function init() {
   el('btnNextSurah').addEventListener('click', () => { if (state.surah < 114) { state.surah++; renderReader(); } });
 
   el('langFilterInput').addEventListener('input', e => { state.langFilter = e.target.value; renderLangCheckboxes(); });
-  el('wbwLangSelect').addEventListener('change', e => {
+  el('wbwLangSelect').addEventListener('change', async e => {
     state.wbwLang = e.target.value;
     saveLS('fb_wbw_lang', state.wbwLang);
+    if (state.wbwLang !== 'ur' && state.wbwLang !== 'en' && !isWbwCached(state.wbwLang)) {
+      showToast(`Downloading ${WBW_LANG_NAMES[state.wbwLang] || state.wbwLang} word pack…`);
+      try { await ChunkStore.loadWbw(state.wbwLang); } catch (err) {}
+      renderPackManager();
+      refreshStorageDiagnostics();
+    }
     renderReader();
   });
   el('reciterSelect').addEventListener('change', e => {
@@ -5015,7 +5686,7 @@ function init() {
       playAyahAudio(state.audioAyahId, state.audioVerseKey);
     }
   });
-  el('langCheckboxes').addEventListener('click', e => {
+  el('langCheckboxes').addEventListener('click', async e => {
     const btn = e.target.closest('.lang-chip');
     if (!btn) return;
     const slug = btn.dataset.slug;
@@ -5023,6 +5694,15 @@ function init() {
       if (state.activeLangs.length > 1) state.activeLangs = state.activeLangs.filter(x => x !== slug);
     } else {
       state.activeLangs.push(slug);
+      if (!state.db && !isEditionCached(slug)) {
+        const info = getEditionChunks().find(x => x.slug === slug) || { language_name: slug };
+        btn.disabled = true;
+        showToast(`Downloading ${info.language_name} translation…`);
+        try { await ChunkStore.loadEdition(slug); } catch (err) {}
+        btn.disabled = false;
+        renderPackManager();
+        refreshStorageDiagnostics();
+      }
     }
     saveLS('fb_active_langs_v3', state.activeLangs);
     renderLangCheckboxes();
@@ -5048,7 +5728,51 @@ function init() {
     saveLS('fb_ur_size', state.urSize);
   });
 
-  el('readerContent').addEventListener('click', e => {
+  el('readerContent').addEventListener('click', async e => {
+    const dlEd = e.target.closest('.reader-dl-ed');
+    if (dlEd) {
+      const slug = dlEd.dataset.ed;
+      const info = getEditionChunks().find(x => x.slug === slug);
+      dlEd.disabled = true;
+      dlEd.textContent = 'Downloading…';
+      try {
+        const res = await ChunkStore.loadEdition(slug);
+        if (!res) throw new Error('unavailable');
+        if (!state.activeLangs.includes(slug)) {
+          state.activeLangs.push(slug);
+          saveLS('fb_active_langs_v3', state.activeLangs);
+        }
+        showToast(`${info ? info.language_name : slug} downloaded — now offline`);
+        renderLangCheckboxes();
+        renderPackManager();
+        refreshStorageDiagnostics();
+        renderReader();
+      } catch (err) {
+        dlEd.disabled = false;
+        dlEd.textContent = 'Retry';
+        showToast('Could not download this translation — check your connection or data/ folder');
+      }
+      return;
+    }
+    const dlOcr = e.target.closest('.btn-dl-ocr-juz');
+    if (dlOcr) {
+      const jn = Number(dlOcr.dataset.juz) || 1;
+      dlOcr.disabled = true;
+      dlOcr.textContent = `Downloading Juz ${jn}…`;
+      try {
+        const res = await ChunkStore.loadPdfJuz(jn);
+        if (!res) throw new Error('unavailable');
+        showToast(`Juz ${jn} OCR saved offline`);
+        renderPackManager();
+        refreshStorageDiagnostics();
+        renderReader();
+      } catch (err) {
+        dlOcr.disabled = false;
+        dlOcr.textContent = 'Retry Download';
+        showToast('Could not download this Juz OCR pack');
+      }
+      return;
+    }
     const hStyle = e.target.closest('.hifz-style-btn');
     if (hStyle) {
       state.hifzStyle = hStyle.dataset.hstyle;
@@ -5157,6 +5881,24 @@ function init() {
   });
   el('wsPlayAyah').addEventListener('click', () => {
     if (state.wsActiveAyah) playAyahAudio(state.wsActiveAyah.ayah_id, state.wsActiveAyah.verse_key);
+  });
+  el('wsAllLangs').addEventListener('click', e => {
+    const btn = e.target.closest('[data-ws-wbw]');
+    if (!btn) return;
+    downloadWbwForWord(btn.dataset.wsWbw, btn);
+  });
+  el('wsDownloadAllWbw').addEventListener('click', async () => {
+    const missing = EXTRA_WBW_CODES.filter(code => !isWbwCached(code));
+    if (!missing.length) { showToast('All 9 word-by-word languages are already saved'); return; }
+    const btn = el('wsDownloadAllWbw');
+    btn.disabled = true;
+    for (let i = 0; i < missing.length; i++) {
+      btn.innerHTML = `Downloading ${i + 1}/${missing.length}…`;
+      await downloadWbwForWord(missing[i], null);
+    }
+    btn.disabled = false;
+    renderWordSheetLangs();
+    showToast('Word-by-word packs updated');
   });
 
   const audio = el('quranAudio');
@@ -5513,7 +6255,14 @@ function init() {
       'Clear Cache'
     );
   });
-  el('btnCancelBulk').addEventListener('click', () => { ChunkStore.bulkCancelled = true; });
+  el('btnCancelBulk').addEventListener('click', () => {
+    ChunkStore.bulkCancelled = true;
+    showToast('Pausing after the current item…');
+  });
+  if (el('dlStatusPause')) el('dlStatusPause').addEventListener('click', () => {
+    ChunkStore.bulkCancelled = true;
+    el('dlStatusPause').textContent = 'Pausing…';
+  });
   el('btnPackJuzAmma').addEventListener('click', () => {
     const tasks = [];
     for (let s = 78; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
@@ -5535,11 +6284,34 @@ function init() {
     for (let s = 1; s <= 114; s++) tasks.push({ name: `Surah ${s}`, fn: () => ChunkStore.loadSurah(s) });
     runBulkChunkDownload('All 114 Surahs', tasks);
   });
+  if (el('btnPackAllEditions')) el('btnPackAllEditions').addEventListener('click', () => {
+    runBulkChunkDownload('All Translations & Tafsirs', editionDownloadTasks());
+  });
+  if (el('btnPackAllWbw')) el('btnPackAllWbw').addEventListener('click', () => {
+    runBulkChunkDownload('All Word-by-Word Packs', wbwDownloadTasks());
+  });
+  if (el('btnPackAllOcr')) el('btnPackAllOcr').addEventListener('click', () => {
+    runBulkChunkDownload('All 30 Juz OCR Packs', ocrDownloadTasks());
+  });
   if (el('btnPackAllWebp')) el('btnPackAllWebp').addEventListener('click', () => downloadAllWebpOffline());
-  if (el('btnPackEverything')) el('btnPackEverything').addEventListener('click', () => downloadEntireAppOffline());
+  if (el('btnPackEverything')) el('btnPackEverything').addEventListener('click', () => {
+    if (ChunkStore.bulkRunning) { showToast('A download is already running'); return; }
+    const size = el('offlineTotalSize') ? el('offlineTotalSize').textContent : '~220 MB';
+    openConfirm(
+      'Download Entire App Offline?',
+      `This saves all 114 Surahs, 62 translations & tafsirs, 9 word-by-word languages, 30 Juz OCR packs, search index, and all 1,459 Mushaf scans (approx. ${size}) into this device. Keep the app open and on Wi-Fi. You can pause at any time and resume later.`,
+      () => downloadEntireAppOffline(),
+      'Start Download'
+    );
+  });
   if (el('btnMushafDownloadAll')) el('btnMushafDownloadAll').addEventListener('click', () => {
     switchTab('library');
     downloadAllWebpOffline();
+  });
+  if (el('btnDownloadAllPacks')) el('btnDownloadAllPacks').addEventListener('click', () => {
+    if (currentPackSub === 'editions') runBulkChunkDownload('All Translations & Tafsirs', editionDownloadTasks());
+    else if (currentPackSub === 'wbw') runBulkChunkDownload('All Word-by-Word Packs', wbwDownloadTasks());
+    else runBulkChunkDownload('All 30 Juz OCR Packs', ocrDownloadTasks());
   });
 
   document.querySelectorAll('.pack-sub').forEach(b => b.addEventListener('click', () => {
@@ -5571,22 +6343,27 @@ function init() {
     const btn = e.target.closest('[data-load-ed]');
     if (!btn) return;
     const slug = btn.dataset.loadEd;
-    btn.textContent = 'Loading...';
+    const info = getEditionChunks().find(x => x.slug === slug) || { language_name: slug };
+    btn.disabled = true;
+    btn.textContent = 'Downloading…';
     try {
       const res = await ChunkStore.loadEdition(slug);
       if (res) {
         if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_active_langs_v3', state.activeLangs); }
-        showToast(`Edition ${res.language_name || slug} loaded & enabled!`);
+        showToast(`${res.language_name || info.language_name} saved offline & enabled`);
         renderPackManager();
         renderLangCheckboxes();
+        refreshStorageDiagnostics();
         renderReader();
       } else {
-        showToast('Connect data/ folder or run start_faiq_ul_bayan.py to load offline edition packs');
-        btn.textContent = 'Load';
+        showToast('Connect data/ folder or run start_faiq_ul_bayan.py to load offline packs');
+        btn.disabled = false;
+        btn.textContent = 'Download';
       }
     } catch (err) {
-      showToast('Could not load edition chunk');
-      btn.textContent = 'Load';
+      showToast('Could not load this translation pack');
+      btn.disabled = false;
+      btn.textContent = 'Retry';
     }
   });
 
@@ -5594,22 +6371,26 @@ function init() {
     const btn = e.target.closest('[data-load-wbw]');
     if (!btn) return;
     const lc = btn.dataset.loadWbw;
-    if (lc === 'ur' || lc === 'en') { state.wbwLang = lc; saveLS('fb_wbw_lang', lc); el('wbwLangSelect').value = lc; renderReader(); showToast(`Switched WBW to ${lc.toUpperCase()}`); return; }
-    btn.textContent = 'Loading...';
+    if (lc === 'ur' || lc === 'en') { state.wbwLang = lc; saveLS('fb_wbw_lang', lc); el('wbwLangSelect').value = lc; renderPackManager(); renderReader(); showToast(`Switched WBW to ${lc.toUpperCase()}`); return; }
+    btn.disabled = true;
+    btn.textContent = 'Downloading…';
     try {
       const res = await ChunkStore.loadWbw(lc);
       if (res) {
         state.wbwLang = lc; saveLS('fb_wbw_lang', lc); el('wbwLangSelect').value = lc;
-        showToast(`WBW ${res.language_name || lc} cached & active!`);
+        showToast(`${res.language_name || lc} word pack saved offline & active`);
         renderPackManager();
+        refreshStorageDiagnostics();
         renderReader();
       } else {
         showToast('Connect data/ folder or run start_faiq_ul_bayan.py to load WBW packs');
-        btn.textContent = 'Load';
+        btn.disabled = false;
+        btn.textContent = 'Download';
       }
     } catch (err) {
-      showToast('Could not load WBW pack');
-      btn.textContent = 'Load';
+      showToast('Could not load this word-by-word pack');
+      btn.disabled = false;
+      btn.textContent = 'Retry';
     }
   });
 
@@ -5719,10 +6500,9 @@ function init() {
         { slug: 'alq_en.sahih', label: 'Sahih International (English)', rtl: false, cls: '', auto: false },
         { slug: 'urd_abulaalamaududi_la', label: 'Roman Urdu (Abul Ala Maududi)', rtl: false, cls: '', auto: true }
       ];
-      for (const ed of edDefs) {
-        if (ed.auto && !ChunkStore.memCache.editions[ed.slug]) {
-          try { await ChunkStore.loadEdition(ed.slug); } catch (err) {}
-        }
+      const toPreload = edDefs.filter(ed => !ChunkStore.memCache.editions[ed.slug] && isEditionCached(ed.slug));
+      if (toPreload.length) {
+        await Promise.all(toPreload.map(ed => ChunkStore.loadEdition(ed.slug).catch(() => null)));
       }
       const getEdVerse = (a, slug) => {
         const mem = ChunkStore.memCache.editions[slug];
@@ -5732,16 +6512,29 @@ function init() {
         if (slug === 'alq_en.sahih') return a.english_sahih || '';
         return '';
       };
-      const missingTafsirs = edDefs.filter(ed => !ChunkStore.memCache.editions[ed.slug] && ed.slug !== 'urd_fatehmuhammadja' && ed.slug !== 'alq_en.sahih');
+      const edCached = ed => isEditionCached(ed.slug);
+      const missingTafsirs = edDefs.filter(ed => !edCached(ed));
       extra.innerHTML = matched.map(a => {
         const blocks = edDefs.map(ed => {
           const txt = getEdVerse(a, ed.slug);
-          if (!txt) return '';
-          return `<div class="pt-1.5 border-t ${ed.cls} ${ed.rtl ? 'text-right' : 'text-left'} text-xs leading-loose" dir="${ed.rtl ? 'rtl' : 'ltr'}" style="border-color:var(--t-border);color:var(--t-text);">
-            <div class="text-[10px] font-bold mb-0.5" style="color:var(--t-gold);">${escapeHtml(ed.label)}</div>
-            <div>${escapeHtml(txt)}</div>
+          const head = `<div class="text-[10px] font-bold" style="color:var(--t-gold);">${escapeHtml(ed.label)}</div>`;
+          if (txt) {
+            return `<div class="pt-1.5 border-t ${ed.cls} ${ed.rtl ? 'text-right' : 'text-left'} text-xs leading-loose" dir="${ed.rtl ? 'rtl' : 'ltr'}" style="border-color:var(--t-border);color:var(--t-text);">
+              ${head}
+              <div class="mt-0.5">${escapeHtml(txt)}</div>
+            </div>`;
+          }
+          if (edCached(ed)) {
+            return `<div class="pt-1.5 border-t text-xs" style="border-color:var(--t-border);color:var(--t-text-2);">
+              ${head}
+              <div class="italic mt-0.5">Not available for this Ayah in this edition.</div>
+            </div>`;
+          }
+          return `<div class="pt-1.5 border-t flex items-center justify-between gap-2" style="border-color:var(--t-border);">
+            ${head}
+            <button type="button" class="t-btn px-2 py-1 rounded-lg text-[10px] shrink-0" data-ts-dl-ed="${escapeHtml(ed.slug)}">Download</button>
           </div>`;
-        }).filter(Boolean).join('');
+        }).join('');
         return `<div class="rounded-xl p-2.5 border space-y-1.5" style="border-color:var(--t-border);background:var(--t-bg);">
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold" style="color:var(--t-accent);">Ayah ${escapeHtml(a.verse_key)}</span>
@@ -5751,7 +6544,7 @@ function init() {
         </div>`;
       }).join('') + (missingTafsirs.length
         ? `<div class="flex flex-wrap gap-1.5 pt-1">
-            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadAllTafsirsBtn">Download All Tafsirs &amp; Urdu Editions (${missingTafsirs.length})</button>
+            <button type="button" class="t-btn px-2.5 py-1 rounded-lg text-[10px]" id="tsLoadAllTafsirsBtn">Download All Missing Tafsirs (${missingTafsirs.length})</button>
           </div>`
         : '');
       extra.querySelectorAll('[data-ts-open-ayah]').forEach(btn => {
@@ -5761,12 +6554,34 @@ function init() {
           jumpToAyah(Number(sn), vk);
         };
       });
+      extra.querySelectorAll('[data-ts-dl-ed]').forEach(btn => {
+        btn.onclick = async () => {
+          const slug = btn.dataset.tsDlEd;
+          const ed = edDefs.find(x => x.slug === slug);
+          btn.disabled = true;
+          btn.textContent = 'Downloading…';
+          try {
+            const res = await ChunkStore.loadEdition(slug);
+            if (!res) throw new Error('unavailable');
+            showToast(`${ed ? ed.label : slug} saved offline`);
+            tafBtn.click();
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = 'Retry';
+            showToast('Could not download this tafsir');
+          }
+        };
+      });
       if (el('tsLoadAllTafsirsBtn')) {
         el('tsLoadAllTafsirsBtn').onclick = async () => {
-          el('tsLoadAllTafsirsBtn').textContent = 'Downloading...';
-          for (const ed of missingTafsirs) {
-            try { await ChunkStore.loadEdition(ed.slug); } catch (err) {}
+          const allBtn = el('tsLoadAllTafsirsBtn');
+          allBtn.disabled = true;
+          for (let i = 0; i < missingTafsirs.length; i++) {
+            allBtn.textContent = `Downloading ${i + 1}/${missingTafsirs.length}…`;
+            try { await ChunkStore.loadEdition(missingTafsirs[i].slug); } catch (err) {}
           }
+          renderPackManager();
+          refreshStorageDiagnostics();
           tafBtn.click();
         };
       }
@@ -5819,26 +6634,24 @@ function init() {
         } catch (err) {}
       }
       if (t) t.textContent = foundWord ? `Word Analysis — ${foundWord.loc}` : `Word Meaning — Page ${T.scanPage}`;
-      const extraWbwCodes = ['bn', 'hi', 'id', 'tr', 'fa', 'ta', 'inh'];
-      const getWbwVal = (w, code) => {
-        if (!w) return '';
-        if (code === 'ur') return w.ur || (w.langs && w.langs.ur) || '';
-        if (code === 'en') return w.en || (w.langs && w.langs.en) || '';
-        const mem = ChunkStore.memCache.wbw && ChunkStore.memCache.wbw[code];
-        if (mem && mem.words && w.id) return mem.words[w.id - 1] || '';
-        return (w.langs && w.langs[code]) || '';
-      };
-      const missingWbw = extraWbwCodes.filter(lc => !(ChunkStore.memCache.wbw && ChunkStore.memCache.wbw[lc]));
+      const getWbwVal = (w, code) => w ? wbwWordValue(w.id || w.word_id, code, w) : '';
+      const missingWbw = EXTRA_WBW_CODES.filter(lc => !isWbwCached(lc));
       const langsHtml = foundWord
-        ? Object.entries(WBW_LANG_NATIVE).map(([code, label]) => {
+        ? WBW_ORDER.map(code => {
+            const label = WBW_LANG_NATIVE[code] || WBW_LANG_NAMES[code] || code;
             const val = getWbwVal(foundWord, code);
-            if (!val) return '';
+            const cached = isWbwCached(code);
             const isRtl = ['ur', 'fa'].includes(code);
             return `<div class="rounded-lg px-2.5 py-1.5 border flex items-center justify-between gap-2" style="border-color:var(--t-border);background:var(--t-bg);">
               <span class="text-[10px] font-bold shrink-0" style="color:var(--t-text-2);">${escapeHtml(label)}</span>
-              <span class="${isRtl ? 'font-ur' : ''} text-xs font-bold text-right" dir="${isRtl ? 'rtl' : 'ltr'}">${escapeHtml(val)}</span>
+              ${val
+                ? `<span class="${isRtl ? 'font-ur' : ''} text-xs font-bold text-right" dir="${isRtl ? 'rtl' : 'ltr'}">${escapeHtml(val)}</span>`
+                : `<div class="flex items-center gap-1.5 shrink-0">
+                     <span class="text-[9px] font-semibold" style="color:var(--t-text-2);">${cached ? 'Cached' : 'Missing'}</span>
+                     <button type="button" class="t-btn px-2 py-0.5 rounded-md text-[9px]" data-ts-dl-wbw="${code}">${cached ? 'Load' : 'Download'}</button>
+                   </div>`}
             </div>`;
-          }).filter(Boolean).join('')
+          }).join('')
         : '';
       body.innerHTML = `<div class="space-y-2.5 py-1">
         <div class="text-center space-y-1">
@@ -5853,16 +6666,39 @@ function init() {
         </div>` : ''}
         ${langsHtml ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${langsHtml}</div>` : `<p class="text-[11px] text-center" style="color:var(--t-text-2);">Verbatim Shah Rafi-ud-Deen Dehlavi (رحمۃ اللہ علیہ) word-by-word meaning.</p>`}
         <div class="flex flex-wrap justify-center gap-1.5 pt-1">
-          ${foundWord && missingWbw.length ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsLoadAllWbwBtn">Load All 9 WBW Languages (${missingWbw.length})</button>` : ''}
+          ${foundWord && missingWbw.length ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsLoadAllWbwBtn">Download All Missing WBW (${missingWbw.length})</button>` : ''}
           <button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordSearchBtn">Search Word</button>
           ${foundAyah ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordOpenAyahBtn">Open Ayah ${escapeHtml(foundAyah.verse_key)}</button>` : ''}
         </div>
       </div>`;
+      body.querySelectorAll('[data-ts-dl-wbw]').forEach(b => {
+        b.onclick = async () => {
+          const lc = b.dataset.tsDlWbw;
+          b.disabled = true;
+          b.textContent = 'Downloading…';
+          try {
+            const res = await ChunkStore.loadWbw(lc);
+            if (!res) throw new Error('unavailable');
+            showToast(`${WBW_LANG_NAMES[lc] || lc} word pack saved`);
+            renderPackManager();
+            refreshStorageDiagnostics();
+            wordTd.click();
+          } catch (err) {
+            b.disabled = false;
+            b.textContent = 'Retry';
+            showToast(`Could not download ${WBW_LANG_NAMES[lc] || lc} word pack`);
+          }
+        };
+      });
       if (el('tsLoadAllWbwBtn')) el('tsLoadAllWbwBtn').onclick = async () => {
-        el('tsLoadAllWbwBtn').textContent = 'Downloading...';
-        for (const lc of missingWbw) {
-          try { await ChunkStore.loadWbw(lc); } catch (err) {}
+        const allBtn = el('tsLoadAllWbwBtn');
+        allBtn.disabled = true;
+        for (let i = 0; i < missingWbw.length; i++) {
+          allBtn.textContent = `Downloading ${i + 1}/${missingWbw.length}…`;
+          try { await ChunkStore.loadWbw(missingWbw[i]); } catch (err) {}
         }
+        renderPackManager();
+        refreshStorageDiagnostics();
         wordTd.click();
       };
       if (el('tsWordSearchBtn')) el('tsWordSearchBtn').onclick = () => { closeTilawatStudio(); switchTab('search'); el('searchInput').value = pair[0]; runSearch(); };
