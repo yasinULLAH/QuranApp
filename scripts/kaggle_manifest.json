@@ -1,8 +1,8 @@
 {
   "id": "yasinullah/faiq-ul-bayan-quran-studio",
-  "fingerprint": "00b9af6f56954698213d03aba45fd8fd0007f2b9dd7331e9ed1d46e591d65270",
+  "fingerprint": "be6d45bd20ba1e22cbcbbd6f9ac075030f722d98cb529bbd7dd0353e3e93da4a",
   "files": {
-    "README.md": "131b737ab61a06e1a5b27b1b8a2c08800c446eeaa556517a7abc69157aef025c",
+    "README.md": "3d6967d680bb67a1fd0135bca2874c4ad30025d892277d7560d6f6a65ff90dcf",
     "data/alquran_editions.json": "aebe1b594921b5c652d8a3104900024a0bc83a14048dbddc8b5197603ce40c13",
     "data/editions/alq_en.sahih.json": "b3c058fa75622380136d462f1a0aa174d62cfe331eeed826625cfe21836fe5df",
     "data/editions/alq_en.transliteration.json": "e43adc820caacbb30f7a99500a36e21e98976429dcf25c6a4916024928c2b95c",
@@ -226,8 +226,7 @@
     "data/wbw/inh.json": "34584287e1df6ec4eda258a4bb3139d7455fcbb4a2a40c64297f2cf23114967a",
     "data/wbw/ta.json": "a0d31be13287be155a136d3adfac494124e11e0749fbcba5d246bcb01046e781",
     "data/wbw/tr.json": "d31285c429636add8830bc110075ff807984c64b6bb64ad863f176d43ab660f5",
-    "faiq_ul_bayan_quran_app.html": "453b257708e417edada558f801493d14ae881d19afd46876db88167537e0c674",
-    "index.html": "d912cbfc4abe64585667c2ab47e05bf5696db5c741e1afe5b085d562cc00a69a",
+    "index.html": "894c9092a6cd7077b2293ef1c41d51f486d24b35f39ed26835de1a49d63a4907",
     "manifest.json": "e79ed40fda8473a3964a6232673a844b24125051396a0a18bf3b104b86737a5c",
     "pages/p0001_cover_faiq-ul-bayan.webp": "fae144b2d3b76c26f125f83b2f5f4c0887733912d3b7fb9ddc9c9e1cade00820",
     "pages/p0002_title_faiq-ul-bayan.webp": "51597be7ac1cabfc0df17893c773f6139ec9e38d290b81eab33e91ada8570b1f",
@@ -1690,6 +1689,6 @@
     "pages/p1459_surah_fahrist_06.webp": "ea22327d0604caf726e09bb60a9dbf857481723b448c8700e2e25f056d0a9669",
     "release/faiq_ul_bayan_quran_complete.sqlite": "f79891873cb9c5a4613f85a0d822e10244e63b38fa690b8591bf04d3a71c2a88",
     "source/faiq_ul_bayan.pdf": "a5a6aa929cfb655af208478dcf98be7ff0f71fbcbbc553c05b734f6e69464f8c",
-    "version.json": "3547d4ae628dd8e3b1820aac6ac793762bcbc15d0faafb77e2fdb1e6c6c3666f"
+    "version.json": "5e8c7333d85d32847b583594a9575cd174ebc452749e4e01daedc359b9d262dc"
   }
 }
