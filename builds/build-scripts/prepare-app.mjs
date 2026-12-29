@@ -60,5 +60,6 @@ function copyDir(srcDir, dstDir) {
 
 copyDir(path.join(root, 'data'), path.join(dest, 'data'));
 copyDir(path.join(root, 'pages'), path.join(dest, 'pages'));
+copyDir(path.join(root, 'vendor'), path.join(dest, 'vendor'));
 
 console.log(`Prepared ${count} offline files for ${target} in ${dest}`);
