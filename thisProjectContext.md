@@ -227,3 +227,64 @@ Inspected and ready to import if desired (not yet copied into `QuranApp`):
 - **Test JS syntax** after editing `index.html` by extracting inline `<script>` blocks and running `node --check`.
 - **Keep workflows `workflow_dispatch:`** (approval-only) and ask before triggering APK/EXE or Drive/Kaggle sync runs.
 - **Do not add unnecessary comments** to code unless explicitly requested.
+---
+
+## Production Release Upgrade Log (2026-12-29 — Build `1798532400`)
+
+> **Preservation Guarantee:** All original architecture, schemas, routes, 244 DOM IDs, and `localStorage` keys documented above remain 100% intact. This section documents all root-cause bug fixes, new modules, UI/UX upgrades, Service Worker hardening, and documentation deliverables added in the production release.
+
+### 1. All 20 Root-Cause Bugs Fixed
+1. **`btnClearChunkCache` Crash**: Replaced broken references to non-existent `confirmModalTitle` / `confirmModalBody` / `pendingConfirm` with the live `openConfirm(..., 'Clear Cache')` helper.
+2. **`packEditionsList` Wrong Storage Key**: Corrected `fb_langs` to `fb_active_langs` so offline language pack toggles persist and synchronize with the Reader.
+3. **`tReciterSelect` Wrong ID & Sync**: Replaced missing `audioReciter` reference with `reciterSelect` and added bidirectional sync between main audio bar and Tilawat overlay.
+4. **Tilawat Missing Bismillah**: Replaced undefined `sm.bis` check with accurate `state.surah !== 1 && state.surah !== 9` rule.
+5. **Tilawat Corrupting `fb_last_read`**: Routed Tilawat navigation through `recordLastRead()` so Continue Reading metadata stays structurally consistent.
+6. **Z-Index Layering Conflict**: Re-architected z-index hierarchy so `#wordSheet` / `.sheet-backdrop` (`90`) and `#toast` (`100`) cleanly float above `#tilawatOverlay` (`65`).
+7. **Double `Escape` Key Listener**: Unified all modal/sheet/overlay dismissal into a single layered `Escape` handler (Lightbox → Word Sheet → Confirm Modal → Settings → Tilawat Overlay).
+8. **Double `renderReader()` Startup Race**: Eliminated redundant initial render; performs one clean startup render followed by conditional chunk-upgrade re-render.
+9. **Async ChunkStore Support in `renderPdfTablePages()`**: Upgraded `renderPdfTablePages()` to `async` with `ChunkStore.loadPdfPage()` integration.
+10. **Quiz Word Pool Expansion (`loadNextQuizWord`)**: Expanded quiz word sourcing to pool from SQLite, `ChunkStore.memCache.surahs`, active `__currentAyats`, and `STARTER_DATA`.
+11. **Offline WBW Search (`runSearch`)**: Fixed `wbw` search scope to query both `rootsIndex` and cached Surah chunks in `ChunkStore`.
+12. **Audio Speed & Media Session Sync**: Synchronized playback speed (`0.75x`–`1.5x`) and play/pause state across main Reader and Tilawat, and wired the native **Media Session API** for lock-screen and Bluetooth headset controls.
+13. **Mushaf Split-Pane Tablet Rotation**: Added `@media (min-width: 1024px)` CSS rule forcing dual-pane visibility so rotating a tablet from portrait to landscape never leaves the Mushaf pane hidden.
+14. **Tilawat Scan Offline WebP Cache**: Routed Tilawat `scan` mode through shared `resolveWebpUrl()` so downloaded pages in `faiq-webp-offline-v1` load seamlessly offline.
+15. **Tilawat Flow Touch-Safe Scrolling**: Scoped `tStage` tap-to-navigate zones strictly to `focus` and `scan` modes so scrolling in `flow` / Teleprompter mode never triggers accidental jumps.
+16. **Missing PWA `<head>` Links**: Verified `<link rel="manifest" href="./manifest.json">`, `<link rel="icon">`, `<link rel="apple-touch-icon">`, `<meta id="metaThemeColor">`, and local `./vendor/lucide.min.js` + `./vendor/sql-wasm.js` + `./pwa-register.js`.
+17. **Library Tab Diagnostics Refresh**: `renderLibraryTab()` now refreshes `renderPackManager()`, live storage quota, cached chunk count, and offline WebP count.
+18. **Backwards-Compatible Backup Export/Import**: Expanded JSON backup schema to include `dailyGoal`, `bookmarkTags`, `history`, and `tasbih` while preserving full backwards compatibility with legacy exports.
+19. **Lightbox Zoom & Touch Gestures**: Added `+` / `-` / `Reset` zoom controls (`1x`–`3x`), double-tap zoom toggle, and left/right swipe page navigation.
+20. **Service Worker (`sw.js`) Hardening**:
+    - Bumped `APP_VERSION` to `1798532400` (`version.json` synced to `2026-12-29 13:20:00`).
+    - Replaced simultaneous 1,717-file `Promise.all` precaching with fast 4-at-a-time batched core-shell precaching.
+    - Added `faiq-runtime-v1` and `faiq-webp-offline-v1` cache-first/stale-while-revalidate strategies.
+    - Fixed offline fetch fallback to return `offline.html` **only** for `request.mode === 'navigate'` HTML requests and `Response.error()` for JSON/WebP/asset requests.
+
+### 2. New Modules & Mobile-First UI/UX Enhancements
+- **Ayah of the Day & Daily Reading Goal Pill**: Deterministic daily verse card with jump-to-ayah plus customizable daily target (`fb_daily_goal`).
+- **Hifz A–B Audio Loop Bar**: Loop any Surah verse range (`From`–`To`) for `1x`, `3x`, `5x`, `10x`, or `∞` repetitions in both Reader and Tilawat.
+- **Study Hub Expanded to 6 Sub-Tabs**:
+  - **Bookmark Tag Filters** (`fb_bookmark_tags`: *Favorite, Hifz, Dua, Tadabbur, Tafsir*).
+  - **Hifz & Revision Tab** with **Recent Reading History** (`fb_history`) and Daily Goal controls.
+  - **Digital Tasbih Counter & 12 Quranic Rabbana Duas Tab** (`fb_tasbih`) with presets, `33/99/100/∞` targets, haptic vibration, and one-tap verse jump.
+- **PWA Install Banner & Manifest Shortcuts**: Native `beforeinstallprompt` install bar + 4 home-screen shortcuts (`#tilawat=1`, `#tab=mushaf`, `#tab=search`, `#tab=study`).
+- **Deep-Link URL Hash Routing**: Direct URL routing for `#s=<surah>&a=<ayah>`, `#tab=<tab>&p=<page>`, and `#tilawat=1`.
+- **Library Storage Diagnostics**: Live quota/cache inspection panel.
+- **Redesigned `offline.html`**: Emerald Ivory & Midnight dark-mode branded bilingual (English + Urdu) offline fallback page.
+- **Enhanced `pwa-register.js`**: Safe single-URL registration with 30s reload cooldown, `pwa-update-ready` custom event, and `window.__pwaRegistration`.
+
+### 3. Additional `localStorage` Keys Added
+- `fb_daily_goal` — Daily reading goal target, date, and verses-read count.
+- `fb_bookmark_tags` — Map of verse keys to user-assigned tag categories.
+- `fb_history` — Bounded recent reading history list.
+- `fb_tasbih` — Selected Dhikr preset, current count, target cycle, and daily total.
+
+### 4. Documentation Suite Delivered (4 Files)
+1. `README.md` — Comprehensive bilingual (English & Urdu) GitHub documentation.
+2. `CLIENT-README.md` — Pure, simple Urdu non-technical end-user handbook with onboarding, daily checklist, glossary, and exhaustive FAQ.
+3. `FEATURES-REPORT.md` — 3-column table-based Comprehensive Feature & Module Report + System Highlights.
+4. `thisProjectContext.md` — This complete engineering & architecture context file.
+
+### 5. Author & Repository Metadata
+- **Repository**: `https://github.com/yasinULLAH/QuranApp`
+- **Live GitHub Pages**: `https://yasinullah.github.io/QuranApp/`
+- **Developer**: Yasin Ullah — *Bannu Software Solutions* (WhatsApp: `0336-1593533`)
