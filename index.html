@@ -710,6 +710,10 @@
     position: relative;
     border-bottom: 1.25px solid var(--ts-rule);
   }
+  .t-textscan-ar-wrap {
+    position: relative;
+    border-bottom: 1px solid var(--ts-rule);
+  }
   .t-ts-row-actions {
     position: absolute;
     top: 4px;
@@ -718,6 +722,7 @@
     display: flex;
     gap: 3px;
   }
+  .t-textscan-wrap.hide-icons .t-ts-row-actions { display: none; }
   .t-ts-icon-btn {
     width: 24px;
     height: 24px;
@@ -852,12 +857,15 @@
   .t-textscan-ar {
     padding: 6px 10px 5px;
     text-align: justify;
-    text-align-last: justify;
+    text-align-last: center;
     direction: rtl;
     font-weight: 700;
     line-height: 1.85;
-    border-bottom: 1px solid var(--ts-rule);
     color: var(--ts-ink);
+  }
+  .t-textscan-ar.ts-short {
+    text-align: center;
+    text-align-last: center;
   }
   .t-textscan-wbw-scroll {
     width: 100%;
@@ -1843,6 +1851,7 @@
       <span class="t-ts-only" style="width:1px;height:18px;background:var(--t-border);"></span>
       <button id="tTsWbwBtn" class="t-btn t-ts-only px-2 py-1 rounded-lg text-[11px] active" title="Show/Hide Word-by-Word Tarjuma">WBW</button>
       <button id="tTsParaBtn" class="t-btn t-ts-only px-2 py-1 rounded-lg text-[11px] active" title="Show/Hide Paragraph Tarjuma">Tarjuma</button>
+      <button id="tTsIconsBtn" class="t-btn t-ts-only px-2 py-1 rounded-lg text-[11px]" title="Show/Hide Tafseer icons on page">Icons</button>
       <select id="tTsWbwLang" class="t-btn t-ts-only px-1.5 py-1 rounded-lg text-[11px] max-w-[118px]" title="Choose or download Word-by-Word language">
         <option value="ur">WBW: Urdu (Faiq)</option>
         <option value="en">WBW: English</option>
@@ -2566,6 +2575,8 @@ const ChunkStore = {
         surah_start: raw.s1, ayah_start: raw.a1, surah_end: raw.s2, ayah_end: raw.a2,
         start_verse_key: raw.s1 ? `${raw.s1}:${raw.a1}` : '',
         end_verse_key: raw.s2 ? `${raw.s2}:${raw.a2}` : '',
+        surah_label_pdf: raw.sl || '',
+        juz_label_pdf: raw.jl || '',
         webp_filename: raw.img || `p${String(pg).padStart(4,'0')}.webp`
       },
       margins: raw.mg || [],
@@ -4293,6 +4304,7 @@ const T = {
   showWbw: loadLS('fb_t_wbw', false),
   tsShowWbw: loadLS('fb_ts_wbw', true),
   tsShowPara: loadLS('fb_ts_para', true),
+  tsShowIcons: loadLS('fb_ts_icons', false),
   hifzMode: 0,
   hudHidden: false,
   activeIdx: 0,
@@ -4541,12 +4553,16 @@ async function renderTilawatStage() {
               <tr>${trCells}</tr>
             </table></div>`
           : '';
+        const arText = String(r.ar || '').trim();
+        const isShort = !wbwPairs.length || arText.split(/\s+/).length <= 5;
         return `<div class="t-textscan-row">
-          <div class="t-ts-row-actions">
-            <button type="button" class="t-ts-icon-btn" data-ts-tafseer="${rIdx}" title="View Tafseer &amp; All Translations" aria-label="Tafseer">📖</button>
-          </div>
           ${r.banner ? `<div class="t-textscan-banner font-ar">${escapeHtml(r.banner)}</div>` : ''}
-          <div class="t-textscan-ar font-ar t-ar-txt" style="font-size:${arScale}px;">${escapeHtml(r.ar)}</div>
+          <div class="t-textscan-ar-wrap">
+            <div class="t-ts-row-actions">
+              <button type="button" class="t-ts-icon-btn" data-ts-tafseer="${rIdx}" title="View Tafseer &amp; All Translations" aria-label="Tafseer">📖</button>
+            </div>
+            <div class="t-textscan-ar font-ar t-ar-txt ${isShort ? 'ts-short' : ''}" style="font-size:${arScale}px;">${escapeHtml(arText)}</div>
+          </div>
           ${tableHtml}
           ${T.tsShowPara && r.ur ? `<div class="t-textscan-ur font-ur t-tr-txt" style="font-size:${urScale}px;">${escapeHtml(r.ur)}</div>` : ''}
         </div>`;
@@ -4561,15 +4577,18 @@ async function renderTilawatStage() {
     if (wbwBtn) wbwBtn.classList.toggle('active', !!T.tsShowWbw);
     const paraBtn = el('tTsParaBtn');
     if (paraBtn) paraBtn.classList.toggle('active', !!T.tsShowPara);
+    const iconsBtn = el('tTsIconsBtn');
+    if (iconsBtn) iconsBtn.classList.toggle('active', !!T.tsShowIcons);
     const wbwSel = el('tTsWbwLang');
     if (wbwSel) wbwSel.value = state.wbwLang || 'ur';
+    const pageSurah = getSurahMeta(m.surah_start || state.surah);
     const juzLabel = m.juz_label_pdf || (m.juz_number ? `پارہ ${toArabicDigits(m.juz_number)}` : '');
     const printedPg = m.printed_page ? toArabicDigits(m.printed_page) : toArabicDigits(pg);
-    const surahLabel = m.surah_label_pdf || (sm ? `${sm.ar} ${toArabicDigits(sm.n)}` : '');
+    const surahLabel = m.surah_label_pdf || (pageSurah ? `${pageSurah.ar} ${toArabicDigits(pageSurah.n)}` : '');
     const manzilLabel = m.manzil_number ? `منزل ${toArabicDigits(m.manzil_number)}` : '';
     const startRef = m.start_verse_key ? toArabicDigits(m.start_verse_key.replace(':', ' : ')) : '';
     const endRef = m.end_verse_key ? toArabicDigits(m.end_verse_key.replace(':', ' : ')) : '';
-    inner.innerHTML = `<div class="t-textscan-wrap">
+    inner.innerHTML = `<div class="t-textscan-wrap ${T.tsShowIcons ? '' : 'hide-icons'}">
       <div class="t-textscan-sheet">
         <div class="t-textscan-running-top">
           <div class="text-right font-ar">${escapeHtml(juzLabel)}</div>
@@ -5607,6 +5626,13 @@ function init() {
       renderTilawatStage();
     });
   }
+  if (el('tTsIconsBtn')) {
+    el('tTsIconsBtn').addEventListener('click', () => {
+      T.tsShowIcons = !T.tsShowIcons;
+      saveLS('fb_ts_icons', T.tsShowIcons);
+      renderTilawatStage();
+    });
+  }
   if (el('tTsWbwLang')) {
     el('tTsWbwLang').addEventListener('change', async e => {
       const lc = e.target.value;
@@ -5689,8 +5715,14 @@ function init() {
       const row = (T.scanRows || [])[rIdx];
       const pair = row && (row.wbw || row.c || [])[cIdx];
       if (!pair) return;
+      const p = el('tOcrPanel');
+      const t = el('tOcrTitle');
+      const body = el('tOcrBody');
+      if (!p || !body) return;
       const m = T.tsMeta || {};
       const targetNorm = stripArabicDiacritics(pair[0] || '');
+      let foundWord = null;
+      let foundAyah = null;
       const sIds = [m.surah_start, m.surah_end, state.surah].filter(Boolean);
       for (const sId of [...new Set(sIds)]) {
         try {
@@ -5698,27 +5730,48 @@ function init() {
           for (const ay of sAyats) {
             for (const w of (ay.words || [])) {
               if (stripArabicDiacritics(w.im || w.ut || w.ip || '') === targetNorm) {
-                window.__currentAyats = sAyats;
-                openWordSheet(ay.verse_key, w.loc);
-                return;
+                foundWord = w;
+                foundAyah = ay;
+                break;
               }
             }
+            if (foundWord) break;
           }
+          if (foundWord) break;
         } catch (err) {}
       }
-      const p = el('tOcrPanel');
-      const t = el('tOcrTitle');
-      const body = el('tOcrBody');
-      if (p && body) {
-        if (t) t.textContent = `Word Meaning — Page ${T.scanPage}`;
-        body.innerHTML = `<div class="text-center space-y-2 py-2">
+      if (t) t.textContent = foundWord ? `Word Analysis — ${foundWord.loc}` : `Word Meaning — Page ${T.scanPage}`;
+      const langsHtml = foundWord
+        ? Object.entries(WBW_LANG_NATIVE).map(([code, label]) => {
+            const val = (foundWord.langs && foundWord.langs[code]) || (code === 'ur' ? foundWord.ur : (code === 'en' ? foundWord.en : '')) || '';
+            if (!val) return '';
+            const isRtl = ['ur', 'fa'].includes(code);
+            return `<div class="rounded-lg px-2.5 py-1.5 border flex items-center justify-between gap-2" style="border-color:var(--t-border);background:var(--t-bg);">
+              <span class="text-[10px] font-bold shrink-0" style="color:var(--t-text-2);">${escapeHtml(label)}</span>
+              <span class="${isRtl ? 'font-ur' : ''} text-xs font-bold text-right" dir="${isRtl ? 'rtl' : 'ltr'}">${escapeHtml(val)}</span>
+            </div>`;
+          }).filter(Boolean).join('')
+        : '';
+      body.innerHTML = `<div class="space-y-2.5 py-1">
+        <div class="text-center space-y-1">
           <div class="font-ar text-4xl font-bold" dir="rtl">${escapeHtml(pair[0])}</div>
           <div class="font-ur text-lg font-bold" dir="rtl" style="color:var(--t-accent);">${escapeHtml(pair[1] || '—')}</div>
-          <p class="text-[11px]" style="color:var(--t-text-2);">Verbatim Shah Rafi-ud-Deen Dehlavi (رحمۃ اللہ علیہ) word-by-word meaning.</p>
-          <button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" onclick="toggleTilawat(false);switchTab('search');el('searchInput').value=${JSON.stringify(pair[0])};runSearch();">Search This Word</button>
-        </div>`;
-        p.classList.add('open');
-      }
+          ${foundWord && foundWord.tl ? `<div class="text-xs font-semibold" style="color:var(--t-text-2);">${escapeHtml(foundWord.tl)}</div>` : ''}
+        </div>
+        ${foundWord ? `<div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+          <div class="rounded-lg p-1.5 border" style="border-color:var(--t-border);background:var(--t-bg);"><div class="text-[9px] opacity-70">Root</div><div class="font-ar font-bold">${escapeHtml(foundWord.rt || '—')}</div></div>
+          <div class="rounded-lg p-1.5 border" style="border-color:var(--t-border);background:var(--t-bg);"><div class="text-[9px] opacity-70">Lemma</div><div class="font-ar font-bold">${escapeHtml(foundWord.lm || '—')}</div></div>
+          <div class="rounded-lg p-1.5 border" style="border-color:var(--t-border);background:var(--t-bg);"><div class="text-[9px] opacity-70">POS</div><div class="font-bold">${escapeHtml(foundWord.pos || '—')}</div></div>
+        </div>` : ''}
+        ${langsHtml ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${langsHtml}</div>` : `<p class="text-[11px] text-center" style="color:var(--t-text-2);">Verbatim Shah Rafi-ud-Deen Dehlavi (رحمۃ اللہ علیہ) word-by-word meaning.</p>`}
+        <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+          <button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordSearchBtn">Search Word</button>
+          ${foundAyah ? `<button type="button" class="t-btn px-3 py-1.5 rounded-lg text-xs" id="tsWordOpenAyahBtn">Open Ayah ${escapeHtml(foundAyah.verse_key)}</button>` : ''}
+        </div>
+      </div>`;
+      if (el('tsWordSearchBtn')) el('tsWordSearchBtn').onclick = () => { closeTilawatStudio(); switchTab('search'); el('searchInput').value = pair[0]; runSearch(); };
+      if (el('tsWordOpenAyahBtn') && foundAyah) el('tsWordOpenAyahBtn').onclick = () => { closeTilawatStudio(); jumpToAyah(foundAyah.surah_number, foundAyah.verse_key); };
+      p.classList.add('open');
     }
   });
   el('tOcrClose').addEventListener('click', () => toggleTilawatOcr(false));
