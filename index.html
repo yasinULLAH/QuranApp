@@ -3341,10 +3341,14 @@ async function renderPdfPage(pg) {
   el('pdfPageInput').value = String(pg);
 
   let pd = getPdfPageData(pg);
-  if ((!pd.rows || !pd.rows.length) && !state.db) {
+  if (!state.db) {
     try {
       const chunkPd = await ChunkStore.loadPdfPage(pg);
-      if (chunkPd) pd = { ...pd, ...chunkPd, special: pd.special || chunkPd.special || null, rows: (chunkPd.rows && chunkPd.rows.length) ? chunkPd.rows : (pd.rows || []) };
+      if (chunkPd && chunkPd.rows && chunkPd.rows.length) {
+        pd = { ...pd, ...chunkPd, special: pd.special || chunkPd.special || null, rows: chunkPd.rows };
+      } else if (chunkPd) {
+        pd = { ...pd, ...chunkPd, special: pd.special || chunkPd.special || null, rows: pd.rows || [] };
+      }
     } catch (e) {}
   }
   const m = pd.meta || {};
@@ -4492,11 +4496,15 @@ async function renderTilawatStage() {
   if (T.mode === 'textscan') {
     const pg = T.scanPage;
     let pd = getPdfPageData(pg);
-    if ((!pd.rows || !pd.rows.length) && !state.db) {
-      inner.innerHTML = `<div class="t-textscan-wrap"><div class="t-textscan-sheet"><div class="t-textscan-outer"><div class="t-textscan-inner p-10 text-center text-xs font-semibold">Loading Mushaf Page ${pg}...</div></div></div></div>`;
+    if (!state.db) {
+      if (!pd.rows || pd.rows.length <= 1) {
+        inner.innerHTML = `<div class="t-textscan-wrap"><div class="t-textscan-sheet"><div class="t-textscan-outer"><div class="t-textscan-inner p-10 text-center text-xs font-semibold">Loading Mushaf Page ${pg}...</div></div></div></div>`;
+      }
       try {
         const c = await ChunkStore.loadPdfPage(pg);
-        if (c) pd = { ...pd, ...c, special: pd.special || c.special || null, rows: (c.rows && c.rows.length) ? c.rows : (pd.rows || []) };
+        if (c && c.rows && c.rows.length) {
+          pd = { ...pd, ...c, special: pd.special || c.special || null, rows: c.rows };
+        }
       } catch (e) {}
     }
     const m = pd.meta || {};
@@ -4620,10 +4628,12 @@ async function renderTilawatStage() {
   if (T.mode === 'scan') {
     const pg = T.scanPage;
     let pd = getPdfPageData(pg);
-    if ((!pd.rows || !pd.rows.length) && !state.db) {
+    if (!state.db) {
       try {
         const c = await ChunkStore.loadPdfPage(pg);
-        if (c) pd = { ...pd, ...c, special: pd.special || c.special || null, rows: (c.rows && c.rows.length) ? c.rows : (pd.rows || []) };
+        if (c && c.rows && c.rows.length) {
+          pd = { ...pd, ...c, special: pd.special || c.special || null, rows: c.rows };
+        }
       } catch (e) {}
     }
     const m = pd.meta || {};

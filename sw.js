@@ -1,4 +1,4 @@
-const APP_VERSION = '1798535729';
+const APP_VERSION = '1798535889';
 const CACHE_NAME = 'pwa-cache-' + APP_VERSION;
 const RUNTIME_CACHE = 'faiq-runtime-v1';
 const WEBP_CACHE = 'faiq-webp-offline-v1';
