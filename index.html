@@ -5660,6 +5660,7 @@ function init() {
   el('tStage').addEventListener('click', async e => {
     const tafBtn = e.target.closest('[data-ts-tafseer]');
     if (tafBtn) {
+      e.stopImmediatePropagation();
       e.stopPropagation();
       const rIdx = Number(tafBtn.dataset.tsTafseer);
       const row = (T.scanRows || [])[rIdx];
@@ -5719,6 +5720,7 @@ function init() {
     }
     const wordTd = e.target.closest('td.ts-word-cell');
     if (wordTd && T.mode === 'textscan') {
+      e.stopImmediatePropagation();
       e.stopPropagation();
       const rIdx = Number(wordTd.dataset.tsR);
       const cIdx = Number(wordTd.dataset.tsC);
@@ -5910,7 +5912,7 @@ function init() {
   let tTapTimer = null;
   el('tStage').addEventListener('click', e => {
     if (!T.open) return;
-    if (e.target.closest('button, a, input, select, textarea, label, [onclick]')) return;
+    if (e.target.closest('button, a, input, select, textarea, label, [onclick], td.ts-word-cell, .t-ts-icon-btn')) return;
     if (T.hifzMode > 0 && (e.target.classList.contains('t-ar-txt') || e.target.classList.contains('t-tr-txt'))) {
       e.target.classList.toggle('peeked');
       return;
