@@ -1,0 +1,190 @@
+# =============================================================================
+# FAIQ-UL-BAYAN QURAN STUDIO - Sync to Google Drive & Kaggle
+# Copyright (c) 2026 Yasin Ullah - Bannu Software Solutions
+#
+# Manual sync (workflow_dispatch only - nothing runs automatically on push).
+# Stages the complete offline package:
+#   - the app bundle (index.html + PWA files + pages/ + data/ + vendor/)
+#   - the complete SQLite database, fetched from the public v2.1 release
+# and uploads it to:
+#   - Kaggle dataset   (secret: KAGGLE_CREDENTIALS_JSON)
+#   - Google Drive     (secret: RCLONE_CONF, destination gdrive:QuranApp-Data)
+# =============================================================================
+name: Sync to Drive & Kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish the package"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - kaggle
+          - gdrive
+      dry_run:
+        description: "Stage everything but skip all uploads"
+        type: boolean
+        default: false
+
+concurrency:
+  group: faiq-sync
+  cancel-in-progress: false
+
+env:
+  PYTHONIOENCODING: "utf-8"
+  SQLITE_RELEASE_URL: "https://github.com/yasinULLAH/QuranApp/releases/download/v2.1/faiq_ul_bayan_quran_complete.sqlite"
+  DRIVE_DEST: "gdrive:QuranApp-Data"
+  KAGGLE_DATASET_SLUG: "yasinullah/faiq-ul-bayan-quran-complete"
+
+jobs:
+  stage:
+    name: Stage package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      staged: ${{ steps.stage.outputs.staged }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Stage app bundle + SQLite database
+        id: stage
+        run: |
+          set -euo pipefail
+          mkdir -p stage/app
+          cp -r index.html manifest.json sw.js pwa-register.js offline.html version.json \
+                favicon.ico apple-touch-icon.png logo.png icon-*.png vendor/ data/ pages/ stage/app/ 2>/dev/null || true
+          ( cd stage/app && zip -qr "../Faiq-ul-Bayan-Quran-Studio-Offline.zip" . )
+          echo "Downloading SQLite database..."
+          curl -fsSL --retry 3 -o "stage/faiq_ul_bayan_quran_complete.sqlite" "$SQLITE_RELEASE_URL"
+          ls -lh stage/
+          cd stage
+          sha256sum * > SHA256SUMS.txt
+          cat > README.md <<'EOF'
+          Faiq-ul-Bayan Quran Studio - Complete Offline Package (by Yasin Ullah)
+
+          Contents:
+          - Faiq-ul-Bayan-Quran-Studio-Offline.zip : the full app (unzip and open index.html)
+          - faiq_ul_bayan_quran_complete.sqlite    : the complete Quran database (210 MB)
+          - SHA256SUMS.txt                          : checksums for verification
+          EOF
+          echo "staged=true" >> "$GITHUB_OUTPUT"
+          du -sh stage
+
+      - name: Upload staged package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: faiq-ul-bayan-package
+          path: stage/
+          if-no-files-found: error
+          retention-days: 7
+
+  kaggle:
+    name: Publish to Kaggle
+    if: ${{ inputs.target == 'all' || inputs.target == 'kaggle' }}
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check Kaggle credentials secret
+        env:
+          KAGGLE_CREDENTIALS_JSON: ${{ secrets.KAGGLE_CREDENTIALS_JSON }}
+        run: |
+          if [ -z "${KAGGLE_CREDENTIALS_JSON:-}" ]; then
+            echo "::error::Repository secret KAGGLE_CREDENTIALS_JSON is missing."
+            exit 1
+          fi
+          echo "Kaggle credentials secret is available."
+
+      - name: Download staged package
+        uses: actions/download-artifact@v4
+        with:
+          name: faiq-ul-bayan-package
+          path: stage
+
+      - name: Install and configure Kaggle CLI
+        env:
+          KAGGLE_CREDENTIALS_JSON: ${{ secrets.KAGGLE_CREDENTIALS_JSON }}
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet --disable-pip-version-check "kaggle>=2.2.5"
+          mkdir -p ~/.kaggle
+          printf '%s' "$KAGGLE_CREDENTIALS_JSON" > ~/.kaggle/credentials.json
+          chmod 600 ~/.kaggle/credentials.json
+          kaggle --version
+
+      - name: Publish dataset version (create or update)
+        if: ${{ inputs.dry_run == false }}
+        env:
+          KAGGLE_DATASET_SLUG: ${{ env.KAGGLE_DATASET_SLUG }}
+        run: |
+          set -euo pipefail
+          cd stage
+          cat > dataset-metadata.json <<EOF
+          {
+            "title": "Faiq-ul-Bayan Quran Studio - Complete Package",
+            "id": "$KAGGLE_DATASET_SLUG",
+            "licenses": [{ "name": "CC0-1.0" }]
+          }
+          EOF
+          if kaggle datasets status "$KAGGLE_DATASET_SLUG" > /dev/null 2>&1; then
+            kaggle datasets version -p . --dir-mode zip -m "Update: run ${{ github.run_number }} (${GITHUB_SHA::7})"
+          else
+            kaggle datasets create -p . --dir-mode zip
+          fi
+
+      - name: Dry run notice
+        if: ${{ inputs.dry_run == true }}
+        run: echo "Dry run - Kaggle upload skipped (package staged as artifact)."
+
+  gdrive:
+    name: Publish to Google Drive
+    if: ${{ inputs.target == 'all' || inputs.target == 'gdrive' }}
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check rclone secret
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          if [ -z "${RCLONE_CONF:-}" ]; then
+            echo "::error::Repository secret RCLONE_CONF is missing."
+            exit 1
+          fi
+          echo "rclone config secret is available."
+
+      - name: Download staged package
+        uses: actions/download-artifact@v4
+        with:
+          name: faiq-ul-bayan-package
+          path: stage
+
+      - name: Install rclone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rclone
+          rclone version | head -n 1
+
+      - name: Configure rclone from RCLONE_CONF secret
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+
+      - name: Upload to Google Drive (incremental)
+        if: ${{ inputs.dry_run == false }}
+        run: |
+          rclone copy stage/ "$DRIVE_DEST/" \
+            --transfers 4 --checkers 8 --stats-one-line --stats 30s -v
+
+      - name: Dry run notice
+        if: ${{ inputs.dry_run == true }}
+        run: echo "Dry run - rclone upload skipped (package staged as artifact)."
