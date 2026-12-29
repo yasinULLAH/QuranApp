@@ -2009,7 +2009,7 @@ const state = {
   hifzStyle: loadLS('fb_hifz_style', 'first_word'),
   script: loadLS('fb_script', 'imlaei'),
   wbwLang: loadLS('fb_wbw_lang', 'ur'),
-  activeLangs: loadLS('fb_active_langs_v2', ['urd_muhammadtaqiusm', 'alq_en.sahih']),
+  activeLangs: loadLS('fb_active_langs_v3', ['urd_muhammadtaqiusm', 'alq_en.sahih', 'urd_abulaalamaududi_la']),
   arSize: Number(loadLS('fb_ar_size', 28)) || 28,
   urSize: Number(loadLS('fb_ur_size', 16)) || 16,
   reciter: loadLS('fb_reciter', 'ar.alafasy'),
@@ -5024,7 +5024,7 @@ function init() {
     } else {
       state.activeLangs.push(slug);
     }
-    saveLS('fb_active_langs_v2', state.activeLangs);
+    saveLS('fb_active_langs_v3', state.activeLangs);
     renderLangCheckboxes();
     renderReader();
   });
@@ -5575,7 +5575,7 @@ function init() {
     try {
       const res = await ChunkStore.loadEdition(slug);
       if (res) {
-        if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_active_langs_v2', state.activeLangs); }
+        if (!state.activeLangs.includes(slug)) { state.activeLangs.push(slug); saveLS('fb_active_langs_v3', state.activeLangs); }
         showToast(`Edition ${res.language_name || slug} loaded & enabled!`);
         renderPackManager();
         renderLangCheckboxes();
@@ -5716,7 +5716,8 @@ function init() {
         { slug: 'ara_kingfahadquranc', label: 'تفسیر المیسر (عربی)', rtl: true, cls: 'font-ar', auto: false },
         { slug: 'ara_jalaladdinalmah', label: 'تفسیر الجلالین (عربی)', rtl: true, cls: 'font-ar', auto: false },
         { slug: 'eng_muhammadtaqiusm', label: 'Mufti Taqi Usmani (English)', rtl: false, cls: '', auto: false },
-        { slug: 'alq_en.sahih', label: 'Sahih International (English)', rtl: false, cls: '', auto: false }
+        { slug: 'alq_en.sahih', label: 'Sahih International (English)', rtl: false, cls: '', auto: false },
+        { slug: 'urd_abulaalamaududi_la', label: 'Roman Urdu (Abul Ala Maududi)', rtl: false, cls: '', auto: true }
       ];
       for (const ed of edDefs) {
         if (ed.auto && !ChunkStore.memCache.editions[ed.slug]) {
