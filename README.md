@@ -1,5 +1,24 @@
 # Faiq-ul-Bayan Quran Studio — Complete All-in-One Master Archive
 
+## Downloads (Android APK & Portable Windows EXE)
+
+> **Live Web App (PWA):** [https://yasinullah.github.io/QuranApp/](https://yasinullah.github.io/QuranApp/)
+
+| Variant | Direct Download | Description |
+| --- | --- | --- |
+| **Live APK** *(Recommended daily driver)* | [Faiq-ul-Bayan-live.apk](https://github.com/yasinULLAH/QuranApp/releases/latest/download/Faiq-ul-Bayan-live.apk) | Thin shell pointing at GitHub Pages. Install once and forget — needs internet only on first launch, caches offline via the service worker, and updates itself automatically. |
+| **Offline APK** *(Bundled)* | [Faiq-ul-Bayan-offline.apk](https://github.com/yasinULLAH/QuranApp/releases/latest/download/Faiq-ul-Bayan-offline.apk) | Full app + all 1,459 mushaf scans + JSON data packs bundled inside the APK. Works with no internet ever from first launch. Install newer versions over the old one to update (your data is kept). |
+| **Portable Windows EXE** | [Faiq-ul-Bayan-portable.exe](https://github.com/yasinULLAH/QuranApp/releases/latest/download/Faiq-ul-Bayan-portable.exe) | Single portable Windows executable, no install required, runs offline from any folder or USB stick (`F11` toggles fullscreen). |
+| **Checksums** | [SHA256SUMS.txt](https://github.com/yasinULLAH/QuranApp/releases/latest/download/SHA256SUMS.txt) | SHA-256 verification checksums for all release assets. |
+
+### APK & Update Notes
+- **Separate App Data:** Both APKs are signed with the same permanent release keystore (so each updates cleanly over its own older versions). The Live APK uses package ID `com.yasinullah.faiqulbayan.live` and the Offline APK uses `com.yasinullah.faiqulbayan`, so both can live side by side on the same phone — however their saved data is **not shared** between variants. Use the app's export/import if you switch.
+- **GitHub Pages Cache:** GitHub Pages caches assets for roughly 10 minutes. If a new update is not visible yet in the Live APK, fully close and reopen the app once.
+- **OEM Installer Tip (e.g., Infinix XOS):** If your phone installer hangs on "Installing..." for a valid zipaligned V2/V3-signed APK, temporarily turning off **Google Play Protect** during installation resolves it.
+- **All Releases:** [github.com/yasinULLAH/QuranApp/releases](https://github.com/yasinULLAH/QuranApp/releases)
+
+---
+
 ## What's Included in This Master ZIP
 - **`index.html`** — Complete single-file mobile-first HTML5 Quran Studio web app (latest version).
 - **`faiq_ul_bayan_quran_complete.sqlite`** — Full normalized FTS5 SQLite database (6,236 Ayat, 77,429 morphological words, 62 multilingual Ayah editions, 9 word-by-word languages, 1,447 verbatim PDF OCR pages with 8,585 rows & 83,749 Shah Rafi-ud-Deen رحمۃ اللہ علیہ word-by-word cells, 1,398 margin markers, and 12 special pages). **Not stored in git (exceeds GitHub's 100 MB file limit) — download it from the [v2.1 GitHub Release](https://github.com/yasinULLAH/QuranApp/releases/download/v2.1/faiq_ul_bayan_quran_complete.sqlite)** (210,460,672 bytes, SHA-256: `F79891873CB9C5A4613F85A0D822E10244E63B38FA690B8591BF04D3A71C2A88`).

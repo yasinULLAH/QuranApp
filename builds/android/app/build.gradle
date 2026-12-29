@@ -1,0 +1,94 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vc = (System.getenv("APP_VERSION_CODE") ?: "1").trim().toInteger()
+def vn = (System.getenv("APP_VERSION_NAME") ?: "1.0.0").trim()
+
+def keystorePath = System.getenv("KEYSTORE_FILE")
+def hasReleaseKeystore = keystorePath != null && !keystorePath.trim().isEmpty() && file(keystorePath).exists()
+
+android {
+    namespace 'com.yasinullah.faiqulbayan'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.yasinullah.faiqulbayan"
+        minSdk 24
+        targetSdk 34
+        versionCode vc
+        versionName vn
+        manifestPlaceholders = [appLabel: "Faiq-ul-Bayan"]
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    flavorDimensions "mode"
+
+    productFlavors {
+        bundled {
+            dimension "mode"
+            applicationIdSuffix ""
+            manifestPlaceholders = [appLabel: "Faiq-ul-Bayan"]
+            buildConfigField "String", "START_URL", "\"https://appassets.androidplatform.net/assets/index.html\""
+        }
+
+        live {
+            dimension "mode"
+            applicationIdSuffix ".live"
+            manifestPlaceholders = [appLabel: "Faiq-ul-Bayan Live"]
+            buildConfigField "String", "START_URL", "\"https://yasinullah.github.io/QuranApp/index.html\""
+        }
+    }
+
+    sourceSets {
+        bundled {
+            assets.srcDirs = ['src/bundled/assets']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.10.0'
+}

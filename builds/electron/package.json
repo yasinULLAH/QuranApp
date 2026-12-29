@@ -1,0 +1,51 @@
+{
+  "name": "faiq-ul-bayan-quran-studio",
+  "productName": "Faiq-ul-Bayan Quran Studio",
+  "version": "1.0.0",
+  "description": "Offline-first Faiq-ul-Bayan Quran Studio with 1,459 mushaf scans, verbatim OCR, word-by-word translations, Tilawat, Hifz, and multilingual editions.",
+  "author": "Yasin Ullah",
+  "license": "MIT",
+  "homepage": "https://github.com/yasinULLAH/QuranApp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yasinULLAH/QuranApp.git"
+  },
+  "keywords": [
+    "quran",
+    "islam",
+    "faiq-ul-bayan",
+    "offline",
+    "mushaf",
+    "word-by-word",
+    "tilawat",
+    "hifz"
+  ],
+  "main": "main.js",
+  "scripts": {
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.yasinullah.faiqulbayan",
+    "productName": "Faiq-ul-Bayan Quran Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "Faiq-ul-Bayan-Portable.exe"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "icon.png",
+      "app/**/*"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^28.2.0",
+    "electron-builder": "^24.13.3"
+  }
+}
