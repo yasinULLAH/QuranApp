@@ -7,7 +7,6 @@
   "scope": "./",
   "display": "standalone",
   "display_override": [
-    "window-controls-overlay",
     "standalone",
     "minimal-ui"
   ],
@@ -16,42 +15,7 @@
   "theme_color": "#065F46",
   "lang": "en",
   "dir": "auto",
-  "categories": [
-    "books",
-    "education",
-    "lifestyle"
-  ],
   "prefer_related_applications": false,
-  "shortcuts": [
-    {
-      "name": "Tilawat Studio",
-      "short_name": "Tilawat",
-      "description": "Open immersive full-screen Tilawat Studio",
-      "url": "./index.html#tilawat=1",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Mushaf Scans",
-      "short_name": "Mushaf",
-      "description": "Browse 1,459 scanned Faiq-ul-Bayan Mushaf pages",
-      "url": "./index.html#tab=mushaf",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Search Quran",
-      "short_name": "Search",
-      "description": "Search Ayat, Arabic roots, Urdu & English",
-      "url": "./index.html#tab=search",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Study & Hifz",
-      "short_name": "Study",
-      "description": "Khatm tracker, WBW Quiz, Hifz, Tasbih & Duas",
-      "url": "./index.html#tab=study",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    }
-  ],
   "icons": [
     {
       "src": "icon-72.png",
