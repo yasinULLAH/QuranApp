@@ -4,7 +4,7 @@ from PIL import Image
 BASE = 'work/faiq_ul_bayan'
 CORPUS = os.path.join(BASE, 'corpus')
 RAW_PAGES = os.path.join(BASE, 'raw_pages')
-OUT_DIR = '/working_dir/c_7ebfcdb905b0ec8c/artifacts/file_generation/ttl=63d/output'
+OUT_DIR = os.environ.get('OUT_DIR', '/working_dir/c_7ebfcdb905b0ec8c/artifacts/file_generation/ttl=63d/output')
 os.makedirs(OUT_DIR, exist_ok=True)
 
 DB_PATH = os.path.join(BASE, 'faiq_ul_bayan_quran_complete.sqlite')

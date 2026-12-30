@@ -205,18 +205,18 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportMultipleWindows(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setAllowContentAccess(true);
+        settings.setAllowContentAccess(false);
         settings.setAllowFileAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setTextZoom(100);
 
@@ -245,14 +245,11 @@ public class MainActivity extends Activity {
                 if (uri == null) {
                     return false;
                 }
-                String scheme = uri.getScheme();
-                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                String url = uri.toString();
+                if (isTrustedUrl(url)) {
                     return false;
                 }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Throwable ignored) {
-                }
+                openExternalUrl(url);
                 return true;
             }
 
@@ -349,7 +346,7 @@ public class MainActivity extends Activity {
             CookieManager cookieManager = CookieManager.getInstance();
             cookieManager.setAcceptCookie(true);
             if (Build.VERSION.SDK_INT >= 21) {
-                cookieManager.setAcceptThirdPartyCookies(webView, true);
+                cookieManager.setAcceptThirdPartyCookies(webView, false);
             }
         } catch (Throwable ignored) {
         }
@@ -361,6 +358,30 @@ public class MainActivity extends Activity {
 
     private boolean isLive() {
         return "live".equals(BuildConfig.FLAVOR);
+    }
+
+    private boolean isTrustedUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        if (isLive()) {
+            return url.startsWith("https://yasinullah.github.io/");
+        }
+        return url.startsWith("https://appassets.androidplatform.net/");
+    }
+
+    private void openExternalUrl(String url) {
+        if (url == null) {
+            return;
+        }
+        String lower = url.toLowerCase();
+        if (lower.startsWith("http://") || lower.startsWith("https://")
+                || lower.startsWith("mailto:") || lower.startsWith("tel:")) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private String getStartUrl() {
@@ -381,30 +402,14 @@ public class MainActivity extends Activity {
 
     private void handleWebPermissionRequest(PermissionRequest request) {
         try {
-            List<String> needed = new ArrayList<>();
             for (String resource : request.getResources()) {
-                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                    needed.add(Manifest.permission.CAMERA);
-                } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                    needed.add(Manifest.permission.RECORD_AUDIO);
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                        || PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                    request.deny();
+                    return;
                 }
             }
-            if (needed.isEmpty()) {
-                request.grant(request.getResources());
-                return;
-            }
-            List<String> missing = new ArrayList<>();
-            for (String permission : needed) {
-                if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-                    missing.add(permission);
-                }
-            }
-            if (missing.isEmpty()) {
-                request.grant(request.getResources());
-                return;
-            }
-            pendingPermissionRequest = request;
-            requestPermissions(missing.toArray(new String[0]), REQ_WEB_PERMISSIONS);
+            request.grant(request.getResources());
         } catch (Throwable ignored) {
             try {
                 request.deny();
@@ -772,10 +777,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openExternal(String url) {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Throwable ignored) {
-            }
+            openExternalUrl(url);
         }
 
         @JavascriptInterface

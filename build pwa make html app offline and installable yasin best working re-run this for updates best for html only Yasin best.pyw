@@ -788,7 +788,7 @@ self.addEventListener('fetch', (event) => {
       if (response && response.ok) cache.put(request, response.clone());
       return response;
     } catch (error) {
-      return (await cache.match(OFFLINE_URL)) || Response.error();
+      return Response.error();
     }
   })());
 });

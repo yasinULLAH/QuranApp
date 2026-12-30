@@ -2847,43 +2847,194 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function localDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateKey(new Date());
+}
+function daysBetweenDateKeys(fromKey, toKey) {
+  const re = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const a = re.exec(String(fromKey || ''));
+  const b = re.exec(String(toKey || ''));
+  if (!a || !b) return NaN;
+  const ua = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const ub = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  return Math.round((ub - ua) / 86400000);
+}
+
+const VALID_THEMES = ['emerald', 'parchment', 'sapphire', 'night'];
+const VALID_MODES = ['wbw', 'parallel', 'hifz', 'faiq'];
+const VALID_HIFZ_STYLES = ['first_word', 'hide_arabic', 'hide_trans'];
+const VALID_SCRIPTS = ['uthmani', 'imlaei', 'indopak'];
+const VALID_WBW_LANGS = Object.keys(WBW_LANG_NAMES);
+const DEFAULT_ACTIVE_LANGS = ['urd_muhammadtaqiusm', 'alq_en.sahih', 'urd_abulaalamaududi_la'];
+const VERSE_KEY_RE = /^(\d{1,3}):(\d{1,3})$/;
+function isValidVerseKey(vk) {
+  const m = VERSE_KEY_RE.exec(String(vk || ''));
+  if (!m) return false;
+  const s = Number(m[1]);
+  const a = Number(m[2]);
+  if (s < 1 || s > 114 || a < 1) return false;
+  const sm = (STARTER_DATA.surahs || []).find(x => x.n === s);
+  return Boolean(sm && a <= sm.ac);
+}
+function clampInt(v, min, max, fallback) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+function clampNum(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+function pickAllowed(v, allowed, fallback) {
+  return allowed.includes(v) ? v : fallback;
+}
+function uniqueStrings(v, limit = 2000) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of v) {
+    if (typeof item !== 'string') continue;
+    const t = item.trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    out.push(t);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+function sanitizeVerseList(v) {
+  return uniqueStrings(v, 7000).filter(isValidVerseKey);
+}
+function sanitizeNotes(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  Object.keys(v).forEach(k => {
+    if (!isValidVerseKey(k)) return;
+    const t = typeof v[k] === 'string' ? v[k].trim().slice(0, 5000) : '';
+    if (t) out[k] = t;
+  });
+  return out;
+}
+function sanitizeTags(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  Object.keys(v).forEach(k => {
+    if (!isValidVerseKey(k)) return;
+    const t = typeof v[k] === 'string' ? v[k].trim().slice(0, 40) : '';
+    if (t) out[k] = t;
+  });
+  return out;
+}
+function sanitizeKhatm(v) {
+  if (!Array.isArray(v)) return [];
+  const set = new Set();
+  v.forEach(x => {
+    const n = Number(x);
+    if (Number.isInteger(n) && n >= 1 && n <= 30) set.add(n);
+  });
+  return Array.from(set).sort((a, b) => a - b);
+}
+function sanitizeHistory(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const h of v) {
+    if (!h || typeof h !== 'object') continue;
+    const vk = String(h.verse_key || '');
+    if (!isValidVerseKey(vk) || seen.has(vk)) continue;
+    const parts = vk.split(':');
+    const ts = Number(h.ts);
+    out.push({ surah: Number(parts[0]), ayah: Number(parts[1]), verse_key: vk, ts: Number.isFinite(ts) && ts > 0 ? ts : 0 });
+    seen.add(vk);
+    if (out.length >= 18) break;
+  }
+  return out;
+}
+function sanitizeLastRead(v) {
+  if (!v || typeof v !== 'object') return null;
+  const vk = String(v.verse_key || '');
+  if (!isValidVerseKey(vk)) return null;
+  const parts = vk.split(':');
+  return { surah: Number(parts[0]), ayah: Number(parts[1]), verse_key: vk };
+}
+function sanitizeStreak(v) {
+  const out = { count: 0, lastDate: '' };
+  if (!v || typeof v !== 'object') return out;
+  const c = Math.floor(Number(v.count));
+  out.count = Number.isFinite(c) && c > 0 ? Math.min(c, 100000) : 0;
+  const ld = String(v.lastDate || '');
+  out.lastDate = /^\d{4}-\d{2}-\d{2}$/.test(ld) ? ld : '';
+  if (!out.lastDate) out.count = 0;
+  return out;
+}
+function sanitizeDailyLog(v) {
+  const out = { date: '', ayats: [] };
+  if (!v || typeof v !== 'object') return out;
+  const d = String(v.date || '');
+  out.date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+  out.ayats = sanitizeVerseList(v.ayats);
+  if (!out.date) out.ayats = [];
+  return out;
+}
+function sanitizeTasbih(v) {
+  const presets = TASBIH_PRESETS.map(p => p.id);
+  const out = { preset: 'subhanallah', count: 0, total: 0 };
+  if (!v || typeof v !== 'object') return out;
+  out.preset = presets.includes(v.preset) ? v.preset : 'subhanallah';
+  const c = Math.floor(Number(v.count));
+  const t = Math.floor(Number(v.total));
+  out.count = Number.isFinite(c) && c >= 0 ? c : 0;
+  out.total = Number.isFinite(t) && t >= 0 ? t : 0;
+  return out;
+}
+function sanitizeActiveLangs(v) {
+  const list = uniqueStrings(v, 20).filter(s => /^[A-Za-z0-9_.-]+$/.test(s));
+  return list.length ? list : DEFAULT_ACTIVE_LANGS.slice();
+}
+function sanitizeReciter(v) {
+  return Object.prototype.hasOwnProperty.call(RECITERS, v) ? v : 'ar.alafasy';
 }
 
 const state = {
   tab: 'read',
-  theme: loadLS('fb_theme', 'emerald'),
-  surah: Number(loadLS('fb_surah', 1)) || 1,
-  mode: loadLS('fb_mode', 'wbw'),
-  hifzStyle: loadLS('fb_hifz_style', 'first_word'),
-  script: loadLS('fb_script', 'imlaei'),
-  wbwLang: loadLS('fb_wbw_lang', 'ur'),
-  activeLangs: loadLS('fb_active_langs_v3', ['urd_muhammadtaqiusm', 'alq_en.sahih', 'urd_abulaalamaududi_la']),
-  arSize: Number(loadLS('fb_ar_size', 28)) || 28,
-  urSize: Number(loadLS('fb_ur_size', 16)) || 16,
-  reciter: loadLS('fb_reciter', 'ar.alafasy'),
-  pdfPage: Number(loadLS('fb_pdf_page', 3)) || 3,
+  theme: pickAllowed(loadLS('fb_theme', 'emerald'), VALID_THEMES, 'emerald'),
+  surah: clampInt(loadLS('fb_surah', 1), 1, 114, 1),
+  mode: pickAllowed(loadLS('fb_mode', 'wbw'), VALID_MODES, 'wbw'),
+  hifzStyle: pickAllowed(loadLS('fb_hifz_style', 'first_word'), VALID_HIFZ_STYLES, 'first_word'),
+  script: pickAllowed(loadLS('fb_script', 'imlaei'), VALID_SCRIPTS, 'imlaei'),
+  wbwLang: pickAllowed(loadLS('fb_wbw_lang', 'ur'), VALID_WBW_LANGS, 'ur'),
+  activeLangs: sanitizeActiveLangs(loadLS('fb_active_langs_v3', DEFAULT_ACTIVE_LANGS)),
+  arSize: clampInt(loadLS('fb_ar_size', 28), 18, 64, 28),
+  urSize: clampInt(loadLS('fb_ur_size', 16), 12, 40, 16),
+  reciter: sanitizeReciter(loadLS('fb_reciter', 'ar.alafasy')),
+  pdfPage: clampInt(loadLS('fb_pdf_page', 3), 1, 1459, 3),
   pdfZoom: 1,
   lbZoom: 1,
   mushafPane: 'both',
   pdfTableBatchEnd: null,
-  bookmarks: loadLS('fb_bookmarks', []),
-  bookmarkTags: loadLS('fb_bm_tags', {}),
+  bookmarks: sanitizeVerseList(loadLS('fb_bookmarks', [])),
+  bookmarkTags: sanitizeTags(loadLS('fb_bm_tags', {})),
   bmTagFilter: 'all',
-  history: loadLS('fb_history', []),
-  hifzMemorized: loadLS('fb_hifz_ayats', []),
+  history: sanitizeHistory(loadLS('fb_history', [])),
+  hifzMemorized: sanitizeVerseList(loadLS('fb_hifz_ayats', [])),
   hifzLoopEnabled: false,
   hifzLoopFrom: 1,
   hifzLoopTo: 7,
-  notes: loadLS('fb_notes', {}),
-  khatmJuz: loadLS('fb_khatm_juz', []),
-  lastRead: loadLS('fb_last_read', null),
-  streak: loadLS('fb_streak', { count: 1, lastDate: '' }),
-  dailyLog: loadLS('fb_daily_log', { date: '', ayats: [] }),
-  dailyGoal: Number(loadLS('fb_daily_goal', 20)) || 20,
-  dailyAyahCollapsed: loadLS('fb_daily_ayah_collapsed', false),
-  tasbih: loadLS('fb_tasbih', { preset: 'subhanallah', count: 0, total: 0 }),
+  notes: sanitizeNotes(loadLS('fb_notes', {})),
+  khatmJuz: sanitizeKhatm(loadLS('fb_khatm_juz', [])),
+  lastRead: sanitizeLastRead(loadLS('fb_last_read', null)),
+  streak: sanitizeStreak(loadLS('fb_streak', { count: 0, lastDate: '' })),
+  dailyLog: sanitizeDailyLog(loadLS('fb_daily_log', { date: '', ayats: [] })),
+  dailyGoal: clampInt(loadLS('fb_daily_goal', 20), 1, 200, 20),
+  dailyAyahCollapsed: Boolean(loadLS('fb_daily_ayah_collapsed', false)),
+  tasbih: sanitizeTasbih(loadLS('fb_tasbih', { preset: 'subhanallah', count: 0, total: 0 })),
   searchScope: 'all',
   langFilter: '',
   pickerRevFilter: 'all',
@@ -2894,13 +3045,13 @@ const state = {
   liveCache: {},
   audioAyahId: null,
   audioVerseKey: null,
-  audioAutoNext: loadLS('fb_audio_auto', true),
+  audioAutoNext: Boolean(loadLS('fb_audio_auto', true)),
   audioRepeatMode: 1,
   audioRepeatCount: 0,
   audioSpeed: 1.0,
-  quizScore: Number(loadLS('fb_quiz_score', 0)) || 0,
-  quizStreak: 0,
-  quizBest: Number(loadLS('fb_quiz_best', 0)) || 0,
+  quizScore: clampInt(loadLS('fb_quiz_score', 0), 0, 100000000, 0),
+  quizStreak: clampInt(loadLS('fb_quiz_streak', 0), 0, 1000000, 0),
+  quizBest: clampInt(loadLS('fb_quiz_best', 0), 0, 1000000, 0),
   quizCurrent: null,
   noteEditingKey: null,
   wsActiveAyah: null,
@@ -2926,7 +3077,33 @@ function showToast(msg) {
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function jsStr(s) {
+  return escapeHtml(JSON.stringify(String(s == null ? '' : s)));
+}
+function toBool(v, fallback) {
+  if (typeof v === 'boolean') return v;
+  if (v === 'true' || v === 1) return true;
+  if (v === 'false' || v === 0) return false;
+  return fallback;
+}
+function sanitizeFtsQuery(q) {
+  return String(q || '').replace(/["'*():^~{}[\]\\-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function escapeLike(s) {
+  return String(s || '').replace(/[\\%_]/g, ch => '\\' + ch);
+}
+async function fetchJsonWithTimeout(url, timeoutMs = 15000) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, timeoutMs) : null;
+  try {
+    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function isLocalAssetOrigin() {
@@ -2939,7 +3116,10 @@ function canUseOfflineCaches() {
 }
 
 function pagesAreBundled() {
-  return window.location.protocol === 'app:' || window.location.protocol === 'ms-appx-web:';
+  const p = window.location.protocol;
+  const host = window.location.hostname || '';
+  return p === 'app:' || p === 'ms-appx-web:' || p === 'capacitor:' || p === 'ionic:' ||
+    host === 'appassets.androidplatform.net' || Boolean(window.AndroidApp);
 }
 
 function copyText(text) {
@@ -2963,9 +3143,9 @@ function fallbackCopy(text) {
 function updateReadingStreak() {
   const today = todayKey();
   if (state.streak.lastDate === today) return;
-  if (state.streak.lastDate) {
-    const diffDays = Math.round((new Date(today) - new Date(state.streak.lastDate)) / 86400000);
-    state.streak.count = diffDays === 1 ? (state.streak.count + 1) : 1;
+  const diffDays = daysBetweenDateKeys(state.streak.lastDate, today);
+  if (Number.isFinite(diffDays) && diffDays === 1) {
+    state.streak.count = Math.max(1, state.streak.count) + 1;
   } else {
     state.streak.count = 1;
   }
@@ -2978,10 +3158,10 @@ function trackDailyAyah(vk) {
   if (state.dailyLog.date !== today) {
     state.dailyLog = { date: today, ayats: [] };
   }
-  if (vk && !state.dailyLog.ayats.includes(vk)) {
+  if (vk && isValidVerseKey(vk) && !state.dailyLog.ayats.includes(vk)) {
     state.dailyLog.ayats.push(vk);
-    saveLS('fb_daily_log', state.dailyLog);
   }
+  saveLS('fb_daily_log', state.dailyLog);
   syncDailyGoalUI();
 }
 
@@ -3004,9 +3184,10 @@ function syncDailyGoalUI() {
 }
 
 function pushReadingHistory(surah, ayah, vk) {
-  if (!vk) return;
-  const entry = { surah: Number(surah), ayah: Number(ayah), verse_key: vk, ts: Date.now() };
-  state.history = [entry, ...state.history.filter(h => h.verse_key !== vk)].slice(0, 18);
+  if (!isValidVerseKey(vk)) return;
+  const parts = String(vk).split(':');
+  const entry = { surah: Number(parts[0]), ayah: Number(parts[1]), verse_key: String(vk), ts: Date.now() };
+  state.history = [entry, ...state.history.filter(h => h && h.verse_key !== vk)].slice(0, 18);
   saveLS('fb_history', state.history);
 }
 
@@ -3103,20 +3284,47 @@ function switchTab(tab) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+let dailyAyahRenderToken = 0;
 function renderDailyAyah() {
   const pool = STARTER_DATA.ayats || [];
   if (!pool.length) return;
-  const daySeed = Math.floor(Date.now() / 86400000);
-  const ay = pool[daySeed % pool.length];
-  const sm = getSurahMeta(ay.surah_number);
-  el('dailyAyahRef').textContent = `${sm.en} (${ay.verse_key})`;
-  el('dailyAyahAr').textContent = pickAyahArabic(ay);
-  el('dailyAyahUr').textContent = ay.urdu_jalandhari_default || '';
-  el('dailyAyahEn').textContent = ay.english_sahih || '';
-  el('btnDailyAyahOpen').onclick = () => jumpToAyah(ay.surah_number, ay.verse_key);
-  el('dailyAyahBody').classList.toggle('hidden', !!state.dailyAyahCollapsed);
-  el('btnToggleDailyAyah').innerHTML = `<i data-lucide="${state.dailyAyahCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5"></i>`;
-  syncDailyGoalUI();
+  const key = todayKey();
+  let daySeed = 0;
+  for (let i = 0; i < key.length; i++) daySeed = ((daySeed * 31) + key.charCodeAt(i)) >>> 0;
+  const renderOne = (ay) => {
+    if (!ay || !isValidVerseKey(ay.verse_key)) return;
+    const sm = getSurahMeta(ay.surah_number);
+    el('dailyAyahRef').textContent = `${sm.en} (${ay.verse_key})`;
+    el('dailyAyahAr').textContent = pickAyahArabic(ay);
+    el('dailyAyahUr').textContent = ay.urdu_jalandhari_default || '';
+    el('dailyAyahEn').textContent = ay.english_sahih || '';
+    el('btnDailyAyahOpen').onclick = () => jumpToAyah(ay.surah_number, ay.verse_key);
+    el('dailyAyahBody').classList.toggle('hidden', !!state.dailyAyahCollapsed);
+    el('btnToggleDailyAyah').innerHTML = `<i data-lucide="${state.dailyAyahCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5"></i>`;
+    syncDailyGoalUI();
+  };
+  renderOne(pool[daySeed % pool.length]);
+  const token = ++dailyAyahRenderToken;
+  ChunkStore.loadSearchCore().then(sc => {
+    if (token !== dailyAyahRenderToken || !Array.isArray(sc) || sc.length < 100) return;
+    const row = sc[daySeed % sc.length];
+    if (!Array.isArray(row) || !isValidVerseKey(row[0])) return;
+    renderOne({
+      verse_key: row[0], surah_number: row[1], ayah_number: row[2],
+      text_imlaei: row[5] || '', text_indopak: row[5] || '',
+      urdu_jalandhari_default: row[6] || '', english_sahih: row[7] || ''
+    });
+  }).catch(() => {});
+}
+
+function isValidChunkManifest(mf) {
+  return !!(mf && typeof mf === 'object' &&
+    mf.chunks && typeof mf.chunks === 'object' &&
+    mf.chunks.surahs && typeof mf.chunks.surahs === 'object' &&
+    mf.chunks.editions && typeof mf.chunks.editions === 'object' &&
+    mf.chunks.wbw && typeof mf.chunks.wbw === 'object' &&
+    mf.chunks.pdf_ocr && typeof mf.chunks.pdf_ocr === 'object' &&
+    Array.isArray(mf.editions));
 }
 
 const ChunkStore = {
@@ -3141,8 +3349,15 @@ const ChunkStore = {
           const d = e.target.result;
           if (!d.objectStoreNames.contains('chunks')) d.createObjectStore('chunks');
         };
-        req.onsuccess = e => { this.db = e.target.result; resolve(this.db); };
+        req.onsuccess = e => {
+          this.db = e.target.result;
+          try {
+            this.db.onversionchange = () => { try { this.db.close(); } catch (err) {} this.db = null; };
+          } catch (err) {}
+          resolve(this.db);
+        };
         req.onerror = () => resolve(null);
+        req.onblocked = () => resolve(null);
       } catch (e) { resolve(null); }
     });
   },
@@ -3167,7 +3382,7 @@ const ChunkStore = {
       try {
         const tx = d.transaction('chunks', 'readwrite');
         tx.objectStore('chunks').put(value, key);
-        tx.oncomplete = () => { this.cachedKeys.add(key); resolve(true); };
+        tx.oncomplete = () => { this._cacheEpoch = (this._cacheEpoch || 0) + 1; this.cachedKeys.add(key); resolve(true); };
         tx.onerror = () => resolve(false);
         tx.onabort = () => resolve(false);
       } catch (e) { resolve(false); }
@@ -3177,16 +3392,19 @@ const ChunkStore = {
   async refreshCachedKeys() {
     const d = await this.openIDB();
     if (!d) return;
+    const epoch = this._cacheEpoch || 0;
     return new Promise(resolve => {
       try {
         const tx = d.transaction('chunks', 'readonly');
         const req = tx.objectStore('chunks').getAllKeys();
         req.onsuccess = () => {
+          if ((this._cacheEpoch || 0) !== epoch) { this.refreshCachedKeys().then(resolve); return; }
           this.cachedKeys = new Set(req.result || []);
           this.recalcCachedBytes();
           resolve();
         };
         req.onerror = () => resolve();
+        tx.onabort = () => resolve();
       } catch (e) { resolve(); }
     });
   },
@@ -3209,6 +3427,7 @@ const ChunkStore = {
 
   async clearCache() {
     const d = await this.openIDB();
+    this._cacheEpoch = (this._cacheEpoch || 0) + 1;
     this.memCache = { surahs: {}, editions: {}, wbw: {}, pdf_ocr: {}, searchCore: null, rootsIndex: null };
     this.cachedKeys.clear();
     this.cachedBytes = 0;
@@ -3222,6 +3441,13 @@ const ChunkStore = {
         } catch (e) { resolve(); }
       });
     }
+    if (typeof caches !== 'undefined') {
+      try {
+        const cacheKeys = await caches.keys();
+        await Promise.all(cacheKeys.filter(k => k.startsWith('faiq-webp-offline-')).map(k => caches.delete(k)));
+      } catch (e) {}
+    }
+    state.webpCachedCount = null;
     updateChunkStatusUI();
   },
 
@@ -3252,31 +3478,31 @@ const ChunkStore = {
   async initAutoDetect() {
     await this.refreshCachedKeys();
     const cachedManifest = await this.idbGet('manifest');
-    if (cachedManifest) {
+    if (cachedManifest && isValidChunkManifest(cachedManifest)) {
       this.manifest = cachedManifest;
+      if (cachedManifest.editions && !state.dbEditions) {
+        state.dbEditions = cachedManifest.editions.filter(e => e && e.scope === 'ayah');
+      }
       this.recalcCachedBytes();
     }
     try {
       const mf = await this.readRawJson('manifest.json');
-      if (mf && mf.chunks) {
+      if (isValidChunkManifest(mf)) {
         this.manifest = mf;
         this.mode = this.dirHandle || Object.keys(this.folderMap).length ? 'folder' : 'http';
         await this.idbPut('manifest', mf);
-        if (mf.editions) {
-          state.dbEditions = mf.editions.filter(e => e.scope === 'ayah');
-        }
+        state.dbEditions = mf.editions.filter(e => e && e.scope === 'ayah');
         this.recalcCachedBytes();
         updateChunkStatusUI();
         renderLangCheckboxes();
-        if (!this.cachedKeys.has('surah:1')) {
-          this.loadSurah(1).catch(() => {});
+        if (this.mode === 'folder') {
+          setTimeout(() => { this.autoLoadPreferredPacks().catch(() => {}); }, 900);
         }
-        setTimeout(() => { this.autoLoadPreferredPacks().catch(() => {}); }, 900);
         return true;
       }
     } catch (e) {}
     if (this.manifest && this.manifest.editions && !state.dbEditions) {
-      state.dbEditions = this.manifest.editions.filter(e => e.scope === 'ayah');
+      state.dbEditions = this.manifest.editions.filter(e => e && e.scope === 'ayah');
     }
     updateChunkStatusUI();
     return false;
@@ -3525,6 +3751,11 @@ const BUILTIN_EDITION_SLUGS = new Set(['urd_fatehmuhammadja', 'alq_en.sahih']);
 const EXTRA_WBW_CODES = ['bn', 'hi', 'id', 'tr', 'ta', 'fa', 'inh'];
 const WBW_ORDER = ['ur', 'en', 'bn', 'hi', 'id', 'tr', 'ta', 'fa', 'inh'];
 const WEBP_TOTAL_PAGES = 1459;
+function safeWebpFilename(name, pg) {
+  const base = String(name || '').split(/[\\/]/).pop();
+  if (base && /^[A-Za-z0-9_.-]+\.webp$/i.test(base) && !base.includes('..')) return base;
+  return `p${String(pg).padStart(4, '0')}.webp`;
+}
 
 function getEditionChunks() {
   const mf = ChunkStore.manifest;
@@ -3637,14 +3868,17 @@ function updateChunkStatusUI() {
   if (el('drawerPackMeta')) el('drawerPackMeta').textContent = state.db ? 'Full SQLite' : (sCount > 0 ? `${sCount}/114 Offline` : 'Starter');
   renderOfflinePlan();
   if (!state.db) {
+    const badge = el('dbStatusBadge');
     if (ChunkStore.mode === 'http' || ChunkStore.mode === 'folder') {
-      el('dbStatusBadge').textContent = ChunkStore.mode === 'http' ? `Auto-Chunks (${sCount}/114)` : `Folder Chunks (${sCount}/114)`;
-      el('dbStatusBadge').style.background = 'var(--accent-soft)';
-      el('dbStatusBadge').style.color = 'var(--accent)';
-      el('dbStatusBadge').style.borderColor = 'var(--accent)';
+      if (badge) {
+        badge.textContent = ChunkStore.mode === 'http' ? `Auto-Chunks (${sCount}/114)` : `Folder Chunks (${sCount}/114)`;
+        badge.style.background = 'var(--accent-soft)';
+        badge.style.color = 'var(--accent)';
+        badge.style.borderColor = 'var(--accent)';
+      }
       if (el('libModePill')) el('libModePill').textContent = ChunkStore.mode === 'http' ? 'Chunked Auto-Load Active' : 'Local data/ Folder Linked';
     } else if (sCount > 0) {
-      el('dbStatusBadge').textContent = `Offline Cache (${sCount}/114)`;
+      if (badge) badge.textContent = `Offline Cache (${sCount}/114)`;
       if (el('libModePill')) el('libModePill').textContent = `IndexedDB Cache (${sCount} Surahs)`;
     }
   }
@@ -3659,65 +3893,75 @@ function getAvailableEditions() {
 
 function dbQueryAll(sql, params = []) {
   if (!state.db) return [];
-  const stmt = state.db.prepare(sql);
+  let stmt = null;
   try {
-    stmt.bind(params);
+    stmt = state.db.prepare(sql);
+    if (params && params.length) stmt.bind(params);
     const rows = [];
     while (stmt.step()) rows.push(stmt.getAsObject());
     return rows;
+  } catch (e) {
+    console.warn('[db] query failed:', e && e.message ? e.message : e);
+    return [];
   } finally {
-    stmt.free();
+    if (stmt) { try { stmt.free(); } catch (e) {} }
   }
 }
 
 async function getSurahAyats(surahNum, onProgress) {
-  surahNum = Number(surahNum);
+  surahNum = clampInt(surahNum, 1, 114, 1);
   if (state.db) {
-    const ayats = dbQueryAll(`
-      SELECT ayah_id, verse_key, surah_number, ayah_number, juz_number, manzil_number,
-             hizb_number, ruku_number, sajdah_number, pdf_page_start, pdf_page_end,
-             text_indopak, text_uthmani, text_imlaei, urdu_jalandhari_default, english_sahih, transliteration_en
-      FROM ayats WHERE surah_number = ? ORDER BY ayah_number
-    `, [surahNum]);
-    const activeSlugs = state.activeLangs.length ? state.activeLangs : ['urd_muhammadtaqiusm', 'alq_en.sahih'];
-    const ph = activeSlugs.map(() => '?').join(',');
-    const trRows = dbQueryAll(`
-      SELECT t.ayah_id, e.slug, t.text
-      FROM ayah_translations t
-      JOIN editions e ON e.edition_id = t.edition_id
-      JOIN ayats a ON a.ayah_id = t.ayah_id
-      WHERE a.surah_number = ? AND e.slug IN (${ph})
-    `, [surahNum, ...activeSlugs]);
-    const trByAyah = {};
-    trRows.forEach(r => {
-      if (!trByAyah[r.ayah_id]) trByAyah[r.ayah_id] = {};
-      trByAyah[r.ayah_id][r.slug] = r.text;
-    });
-    const wRows = dbQueryAll(`
-      SELECT word_id, ayah_id, word_position AS p, location AS loc,
-             text_indopak AS ip, text_uthmani AS ut, text_imlaei AS im,
-             transliteration_latin AS tl, urdu_wbw_default AS ur, english_wbw AS en,
-             root_arabic AS rt, lemma_arabic AS lm, pos_tag AS pos
-      FROM words WHERE surah_number = ? ORDER BY ayah_number, word_position
-    `, [surahNum]);
-    const wtRows = dbQueryAll(`
-      SELECT wt.word_id, wt.language_code, wt.text
-      FROM word_translations wt
-      JOIN words w ON w.word_id = wt.word_id
-      WHERE w.surah_number = ?
-    `, [surahNum]);
-    const wtByWord = {};
-    wtRows.forEach(r => {
-      if (!wtByWord[r.word_id]) wtByWord[r.word_id] = {};
-      wtByWord[r.word_id][r.language_code] = r.text;
-    });
-    const wByAyah = {};
-    wRows.forEach(w => {
-      w.langs = wtByWord[w.word_id] || { ur: w.ur, en: w.en };
-      if (!wByAyah[w.ayah_id]) wByAyah[w.ayah_id] = [];
-      wByAyah[w.ayah_id].push(w);
-    });
-    return ayats.map(a => ({ ...a, tr: trByAyah[a.ayah_id] || {}, words: wByAyah[a.ayah_id] || [], source: 'sqlite' }));
+    try {
+      const ayats = dbQueryAll(`
+        SELECT ayah_id, verse_key, surah_number, ayah_number, juz_number, manzil_number,
+               hizb_number, ruku_number, sajdah_number, pdf_page_start, pdf_page_end,
+               text_indopak, text_uthmani, text_imlaei, urdu_jalandhari_default, english_sahih, transliteration_en
+        FROM ayats WHERE surah_number = ? ORDER BY ayah_number
+      `, [surahNum]);
+      if (ayats.length) {
+        const activeSlugs = sanitizeActiveLangs(state.activeLangs);
+        const ph = activeSlugs.map(() => '?').join(',');
+        const trRows = dbQueryAll(`
+          SELECT t.ayah_id, e.slug, t.text
+          FROM ayah_translations t
+          JOIN editions e ON e.edition_id = t.edition_id
+          JOIN ayats a ON a.ayah_id = t.ayah_id
+          WHERE a.surah_number = ? AND e.slug IN (${ph})
+        `, [surahNum, ...activeSlugs]);
+        const trByAyah = {};
+        trRows.forEach(r => {
+          if (!trByAyah[r.ayah_id]) trByAyah[r.ayah_id] = {};
+          trByAyah[r.ayah_id][r.slug] = r.text;
+        });
+        const wRows = dbQueryAll(`
+          SELECT word_id, ayah_id, word_position AS p, location AS loc,
+                 text_indopak AS ip, text_uthmani AS ut, text_imlaei AS im,
+                 transliteration_latin AS tl, urdu_wbw_default AS ur, english_wbw AS en,
+                 root_arabic AS rt, lemma_arabic AS lm, pos_tag AS pos
+          FROM words WHERE surah_number = ? ORDER BY ayah_number, word_position
+        `, [surahNum]);
+        const wtRows = dbQueryAll(`
+          SELECT wt.word_id, wt.language_code, wt.text
+          FROM word_translations wt
+          JOIN words w ON w.word_id = wt.word_id
+          WHERE w.surah_number = ?
+        `, [surahNum]);
+        const wtByWord = {};
+        wtRows.forEach(r => {
+          if (!wtByWord[r.word_id]) wtByWord[r.word_id] = {};
+          wtByWord[r.word_id][r.language_code] = r.text;
+        });
+        const wByAyah = {};
+        wRows.forEach(w => {
+          w.langs = wtByWord[w.word_id] || { ur: w.ur, en: w.en };
+          if (!wByAyah[w.ayah_id]) wByAyah[w.ayah_id] = [];
+          wByAyah[w.ayah_id].push(w);
+        });
+        return ayats.map(a => ({ ...a, tr: trByAyah[a.ayah_id] || {}, words: wByAyah[a.ayah_id] || [], source: 'sqlite' }));
+      }
+    } catch (e) {
+      console.warn('[sqlite] surah load failed:', e && e.message ? e.message : e);
+    }
   }
 
   try {
@@ -3786,9 +4030,7 @@ async function getSurahAyats(surahNum, onProgress) {
     while (page <= totalPages && page <= 10) {
       if (onProgress && totalPages > 1) onProgress(`Loading Surah ${sm.en} (page ${page} of ${totalPages})...`);
       const url = `https://api.quran.com/api/v4/verses/by_chapter/${surahNum}?language=${state.wbwLang}&words=true&word_fields=text_uthmani,text_indopak,text_imlaei,location&translations=158,20&per_page=50&page=${page}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const data = await fetchJsonWithTimeout(url, 15000);
       totalPages = (data.pagination && data.pagination.total_pages) || 1;
       (data.verses || []).forEach(v => {
         const ws = (v.words || []).filter(w => w.char_type_name === 'word').map((w, idx) => ({
@@ -3839,6 +4081,7 @@ async function getSurahAyats(surahNum, onProgress) {
       return allMapped;
     }
   } catch (e) {
+    console.warn('[live] Surah fetch failed:', e && e.message ? e.message : e);
     if (starter.length) return starter.map(a => ({ ...a, source: 'starter_partial' }));
   }
   return starter;
@@ -3908,12 +4151,15 @@ function renderResumeBanner() {
 }
 
 function recordLastRead(surah, ayah, vk) {
-  if (!vk) return;
-  state.lastRead = { surah: Number(surah), ayah: Number(ayah), verse_key: vk };
+  if (!isValidVerseKey(vk)) return;
+  const parts = String(vk).split(':');
+  const s = Number(parts[0]);
+  const a = Number(parts[1]);
+  state.lastRead = { surah: s, ayah: a, verse_key: String(vk) };
   saveLS('fb_last_read', state.lastRead);
   updateReadingStreak();
-  trackDailyAyah(vk);
-  pushReadingHistory(surah, ayah, vk);
+  trackDailyAyah(state.lastRead.verse_key);
+  pushReadingHistory(s, a, state.lastRead.verse_key);
 }
 
 async function renderReader(targetVerseKey = null) {
@@ -4142,8 +4388,11 @@ async function renderReader(targetVerseKey = null) {
       renderResumeBanner();
     }
   } else if (ayats.length) {
-    recordLastRead(sm.n, ayats[0].ayah_number, ayats[0].verse_key);
-    renderResumeBanner();
+    const prev = state.lastRead;
+    if (!prev || Number(prev.surah) !== sm.n) {
+      recordLastRead(sm.n, ayats[0].ayah_number, ayats[0].verse_key);
+      renderResumeBanner();
+    }
   }
 }
 
@@ -4192,10 +4441,12 @@ async function renderPdfTablePages(sm, fromPg, toPg, append, token = null) {
         <button id="btnLoadMorePdfPages" class="btn-accent px-5 py-2.5 rounded-xl text-xs">Load Next ${Math.min(5, remaining)} PDF Pages (${toPg + 1}–${Math.min(sm.pe, toPg + 5)} of ${sm.pe})</button>
       </div>
     `);
+    let batchEnd = toPg;
     el('btnLoadMorePdfPages').addEventListener('click', () => {
-      const nextFrom = state.pdfTableBatchEnd + 1;
-      state.pdfTableBatchEnd = Math.min(sm.pe, nextFrom + 4);
-      renderPdfTablePages(sm, nextFrom, state.pdfTableBatchEnd, true, state.renderToken);
+      const nextFrom = batchEnd + 1;
+      batchEnd = Math.min(sm.pe, nextFrom + 4);
+      state.pdfTableBatchEnd = batchEnd;
+      renderPdfTablePages(sm, nextFrom, batchEnd, true, state.renderToken);
     });
   }
   safeIcons();
@@ -4222,7 +4473,7 @@ function renderPdfRowsCardHtml(pg, pd) {
 
   return `<div class="card p-3.5 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--border);">
-      <div class="text-xs font-extrabold">Faiq-ul-Bayan PDF Page ${pg} ${pd.meta && pd.meta.start_verse_key ? `(${pd.meta.start_verse_key} – ${pd.meta.end_verse_key})` : ''}</div>
+      <div class="text-xs font-extrabold">Faiq-ul-Bayan PDF Page ${pg} ${pd.meta && pd.meta.start_verse_key ? `(${escapeHtml(pd.meta.start_verse_key)} – ${escapeHtml(pd.meta.end_verse_key)})` : ''}</div>
       <div class="flex items-center gap-1.5 flex-wrap">
         ${marginsHtml}
         <button class="btn-outline px-2.5 py-1 rounded-lg text-[11px] ayah-pdf" data-page="${pg}">Open Scan</button>
@@ -4306,6 +4557,7 @@ async function downloadWbwForWord(code, btn) {
 }
 
 function openWordSheet(vk, loc) {
+  if (!isValidVerseKey(vk)) return;
   const ay = (window.__currentAyats || []).find(a => a.verse_key === vk);
   if (!ay) return;
   const w = (ay.words || []).find(x => x.loc === loc);
@@ -4342,6 +4594,7 @@ function highlightPlayingAyah(vk) {
   }
 }
 
+let mediaSessionHandlersBound = false;
 function updateMediaSession(vk) {
   if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
   try {
@@ -4352,10 +4605,13 @@ function updateMediaSession(vk) {
       artist: RECITERS[state.reciter] || 'Mishary Rashid Alafasy',
       album: 'Faiq-ul-Bayan Quran Studio'
     });
-    navigator.mediaSession.setActionHandler('play', () => { el('quranAudio').play().catch(() => {}); syncPlayButtons(true); });
-    navigator.mediaSession.setActionHandler('pause', () => { el('quranAudio').pause(); syncPlayButtons(false); });
-    navigator.mediaSession.setActionHandler('previoustrack', () => stepAudioAyah(-1));
-    navigator.mediaSession.setActionHandler('nexttrack', () => stepAudioAyah(1));
+    if (!mediaSessionHandlersBound) {
+      mediaSessionHandlersBound = true;
+      navigator.mediaSession.setActionHandler('play', () => { el('quranAudio').play().catch(() => {}); syncPlayButtons(true); });
+      navigator.mediaSession.setActionHandler('pause', () => { el('quranAudio').pause(); syncPlayButtons(false); });
+      navigator.mediaSession.setActionHandler('previoustrack', () => stepAudioAyah(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => stepAudioAyah(1));
+    }
   } catch (e) {}
 }
 
@@ -4399,25 +4655,24 @@ function playAyahAudio(ayahId, vk, bitrate = 128) {
 }
 
 function stepAudioAyah(delta) {
-  const list = window.__currentAyats || [];
+  const usingTilawat = T.open && Array.isArray(T.ayats) && T.ayats.length;
+  const list = usingTilawat ? T.ayats : (window.__currentAyats || []);
   if (!list.length) return;
+  const dir = Number(delta) < 0 ? -1 : 1;
   const idx = list.findIndex(a => a.verse_key === state.audioVerseKey);
-  const nextIdx = idx === -1 ? 0 : idx + delta;
-  if (nextIdx >= 0 && nextIdx < list.length) {
-    const nxt = list[nextIdx];
-    playAyahAudio(nxt.ayah_id, nxt.verse_key);
-    if (T.open) {
-      const ti = T.ayats.findIndex(a => a.verse_key === nxt.verse_key);
-      if (ti >= 0) {
-        T.activeIdx = ti;
-        renderTilawatStage();
-        const node = el(`t-ayah-${ti}`);
-        if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-  } else {
+  let nextIdx = idx === -1 ? 0 : idx + dir;
+  if (nextIdx < 0 || nextIdx >= list.length) {
     syncPlayButtons(false);
+    return;
   }
+  const nxt = list[nextIdx];
+  if (usingTilawat) {
+    T.activeIdx = nextIdx;
+    renderTilawatStage();
+    const node = el(`t-ayah-${nextIdx}`);
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  playAyahAudio(nxt.ayah_id, nxt.verse_key);
 }
 
 function applyMushafPaneMode() {
@@ -4450,6 +4705,7 @@ function updateLightboxZoom() {
 }
 
 async function resolveWebpUrl(pg, fname) {
+  fname = safeWebpFilename(fname, pg);
   const blobKey = findWebpKey(pg, fname);
   if (blobKey) return state.webpBlobs[blobKey];
   if (canUseOfflineCaches()) {
@@ -4468,7 +4724,8 @@ async function resolveWebpUrl(pg, fname) {
 }
 
 async function renderPdfPage(pg) {
-  pg = Math.max(1, Math.min(1459, Number(pg) || 3));
+  pg = clampInt(pg, 1, WEBP_TOTAL_PAGES, 3);
+  const localToken = (state.pdfRenderToken = (state.pdfRenderToken || 0) + 1);
   state.pdfPage = pg;
   saveLS('fb_pdf_page', pg);
   el('pdfPageInput').value = String(pg);
@@ -4485,25 +4742,28 @@ async function renderPdfPage(pg) {
     } catch (e) {}
   }
   const m = pd.meta || {};
-  const fname = m.webp_filename || `p${String(pg).padStart(4, '0')}.webp`;
+  const fname = safeWebpFilename(m.webp_filename, pg);
   el('pdfExpectedFilename').textContent = `pages/${fname}`;
   el('pdfMetaStrip').innerHTML = `
-    <span>PDF Page <strong>${pg}</strong>${m.printed_page ? ` (Printed p.${m.printed_page})` : ''}</span>
-    <span>${m.juz_number ? `Juz ${m.juz_number} • Manzil ${m.manzil_number}` : (m.page_type || 'Special Page').toUpperCase()}</span>
-    <span>${m.start_verse_key ? `Ayat ${m.start_verse_key} – ${m.end_verse_key}` : fname}</span>
+    <span>PDF Page <strong>${pg}</strong>${m.printed_page ? ` (Printed p.${escapeHtml(m.printed_page)})` : ''}</span>
+    <span>${m.juz_number ? `Juz ${escapeHtml(m.juz_number)} • Manzil ${escapeHtml(m.manzil_number)}` : escapeHtml(String(m.page_type || 'Special Page').toUpperCase())}</span>
+    <span>${m.start_verse_key ? `Ayat ${escapeHtml(m.start_verse_key)} – ${escapeHtml(m.end_verse_key)}` : escapeHtml(fname)}</span>
   `;
 
   const img = el('pdfScanImg');
   const ph = el('pdfScanPlaceholder');
   const blobUrl = await resolveWebpUrl(pg, fname);
+  if (localToken !== (state.pdfRenderToken || 0)) return;
   if (blobUrl) {
+    img.onload = null;
+    img.onerror = null;
     img.src = blobUrl;
     updateScanZoom();
     img.classList.remove('hidden');
     ph.classList.add('hidden');
   } else if (isLocalAssetOrigin() && window.location.hostname && !window.location.hostname.includes('googleusercontent')) {
-    img.onload = () => { img.classList.remove('hidden'); ph.classList.add('hidden'); updateScanZoom(); };
-    img.onerror = () => { img.classList.add('hidden'); ph.classList.remove('hidden'); };
+    img.onload = () => { if (localToken !== (state.pdfRenderToken || 0)) return; img.classList.remove('hidden'); ph.classList.add('hidden'); updateScanZoom(); };
+    img.onerror = () => { if (localToken !== (state.pdfRenderToken || 0)) return; img.classList.add('hidden'); ph.classList.remove('hidden'); };
     img.src = `pages/${fname}`;
   } else {
     img.classList.add('hidden');
@@ -4588,15 +4848,15 @@ async function runSearch() {
   if (state.searchScope === 'all' || state.searchScope === 'ayats') {
     if (state.db) {
       let rows = [];
-      const safe = q.replace(/["'*():]/g, ' ').trim();
+      const safe = sanitizeFtsQuery(q);
       if (safe) {
         try {
           rows = dbQueryAll(`SELECT a.verse_key, a.surah_number, a.ayah_number, a.text_imlaei, a.text_indopak, a.urdu_jalandhari_default, a.english_sahih FROM fts_ayats f JOIN ayats a ON a.ayah_id = f.rowid WHERE fts_ayats MATCH ? LIMIT 25`, [`"${safe}"`]);
         } catch (e) {}
         if (!rows.length) {
           try {
-            const likePat = `%${safe}%`;
-            rows = dbQueryAll(`SELECT verse_key, surah_number, ayah_number, text_imlaei, text_indopak, urdu_jalandhari_default, english_sahih FROM ayats WHERE verse_key = ? OR urdu_jalandhari_default LIKE ? OR english_sahih LIKE ? OR text_imlaei LIKE ? LIMIT 25`, [q, likePat, likePat, likePat]);
+            const likePat = `%${escapeLike(safe)}%`;
+            rows = dbQueryAll(`SELECT verse_key, surah_number, ayah_number, text_imlaei, text_indopak, urdu_jalandhari_default, english_sahih FROM ayats WHERE verse_key = ? OR urdu_jalandhari_default LIKE ? ESCAPE '\\' OR english_sahih LIKE ? ESCAPE '\\' OR text_imlaei LIKE ? ESCAPE '\\' LIMIT 25`, [q, likePat, likePat, likePat]);
           } catch (e) {}
         }
       }
@@ -4625,7 +4885,7 @@ async function runSearch() {
   if (state.searchScope === 'all' || state.searchScope === 'wbw') {
     if (state.db) {
       let rows = [];
-      const safe = q.replace(/["'*():]/g, ' ').trim();
+      const safe = sanitizeFtsQuery(q);
       if (safe) {
         try {
           const rootRows = dbQueryAll(`SELECT surah_number, ayah_number, verse_key, location, text_imlaei, text_indopak, urdu_wbw_default, english_wbw, root_arabic FROM words WHERE root_arabic = ? LIMIT 20`, [qNorm]);
@@ -4636,8 +4896,8 @@ async function runSearch() {
         } catch (e) {}
         if (!rows.length) {
           try {
-            const likePat = `%${safe}%`;
-            rows = dbQueryAll(`SELECT pdf_page, arabic_cell, urdu_shah_rafi_ud_deen FROM pdf_word_by_word WHERE urdu_shah_rafi_ud_deen LIKE ? OR arabic_cell LIKE ? LIMIT 25`, [likePat, likePat]);
+            const likePat = `%${escapeLike(safe)}%`;
+            rows = dbQueryAll(`SELECT pdf_page, arabic_cell, urdu_shah_rafi_ud_deen FROM pdf_word_by_word WHERE urdu_shah_rafi_ud_deen LIKE ? ESCAPE '\\' OR arabic_cell LIKE ? ESCAPE '\\' LIMIT 25`, [likePat, likePat]);
           } catch (e) {}
         }
       }
@@ -4694,8 +4954,8 @@ async function runSearch() {
   }
   out.innerHTML = results.slice(0, 45).map(r => {
     const action = r.page
-      ? `openPdfPage(${r.page})`
-      : (r.vk ? `jumpToAyah(${r.surah}, '${escapeHtml(r.vk)}')` : `jumpToSurah(${r.surah})`);
+      ? `openPdfPage(${clampInt(r.page, 1, WEBP_TOTAL_PAGES, 1)})`
+      : (r.vk ? `jumpToAyah(${clampInt(r.surah, 1, 114, 1)}, ${jsStr(r.vk)})` : `jumpToSurah(${clampInt(r.surah, 1, 114, 1)})`);
     return `<div class="card p-3.5 flex flex-col gap-1.5 cursor-pointer hover:border-emerald-600" onclick="${action}">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-extrabold">${escapeHtml(r.title)}</span>
@@ -4711,20 +4971,25 @@ async function runSearch() {
 
 window.quickSearch = function(term) { el('searchInput').value = term; runSearch(); };
 window.jumpToSurah = function(s) {
-  state.surah = Number(s);
+  state.surah = clampInt(s, 1, 114, state.surah);
   if (state.mode === 'faiq') { state.mode = 'wbw'; saveLS('fb_mode', 'wbw'); }
   syncModeBtns();
   switchTab('read');
   renderReader();
 };
 window.jumpToAyah = function(s, vk) {
-  state.surah = Number(s);
+  if (!isValidVerseKey(vk)) {
+    window.jumpToSurah(s);
+    return;
+  }
+  const parts = String(vk).split(':');
+  state.surah = clampInt(parts[0], 1, 114, state.surah);
   if (state.mode === 'faiq') { state.mode = 'wbw'; saveLS('fb_mode', 'wbw'); }
   syncModeBtns();
   switchTab('read');
-  renderReader(vk);
+  renderReader(String(vk));
 };
-window.openPdfPage = function(p) { state.pdfPage = Number(p); switchTab('mushaf'); };
+window.openPdfPage = function(p) { state.pdfPage = clampInt(p, 1, WEBP_TOTAL_PAGES, state.pdfPage); switchTab('mushaf'); };
 window.switchTab = switchTab;
 window.closeAllSheets = closeAllSheets;
 window.openWordSheet = openWordSheet;
@@ -4739,7 +5004,7 @@ function renderSurahPickerList() {
     const aNum = Number(vkMatch[2]);
     const sm = STARTER_DATA.surahs.find(s => s.n === sNum);
     if (sm && aNum >= 1 && aNum <= sm.ac) {
-      html += `<button class="col-span-full btn-accent p-3 rounded-xl text-xs text-left flex items-center justify-between" onclick="closeAllSheets(); jumpToAyah(${sNum}, '${sNum}:${aNum}')">
+      html += `<button class="col-span-full btn-accent p-3 rounded-xl text-xs text-left flex items-center justify-between" onclick="closeAllSheets(); jumpToAyah(${sNum}, ${jsStr(`${sNum}:${aNum}`)})">
         <span>Jump directly to <strong>${escapeHtml(sm.en)} ${sNum}:${aNum}</strong></span>
         <span class="font-ar text-lg">${escapeHtml(sm.ar)}</span>
       </button>`;
@@ -4800,7 +5065,7 @@ function renderHifzDashboard() {
       </div>
       <div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--surface-3);"><div class="h-full rounded-full" style="width:${spct}%;background:var(--accent);"></div></div>
       <div class="flex flex-wrap gap-1 pt-1">
-        ${list.slice(0, 14).map(vk => `<button class="btn-outline px-2 py-0.5 rounded-lg text-[10px]" onclick="jumpToAyah(${sm.n}, '${escapeHtml(vk)}')">${escapeHtml(vk)}</button>`).join('')}
+        ${list.slice(0, 14).map(vk => `<button class="btn-outline px-2 py-0.5 rounded-lg text-[10px]" onclick="jumpToAyah(${sm.n}, ${jsStr(vk)})">${escapeHtml(vk)}</button>`).join('')}
         ${list.length > 14 ? `<span class="text-[10px] font-bold px-2 py-0.5" style="color:var(--text-2);">+${list.length - 14} more</span>` : ''}
       </div>
     </div>`;
@@ -4808,7 +5073,7 @@ function renderHifzDashboard() {
 }
 
 window.openSurahHifz = function(sNum) {
-  state.surah = Number(sNum);
+  state.surah = clampInt(sNum, 1, 114, state.surah);
   state.mode = 'hifz';
   saveLS('fb_mode', 'hifz');
   syncModeBtns();
@@ -4834,7 +5099,7 @@ function renderTasbihAndDuas() {
       <div class="rounded-2xl p-3.5 border space-y-2" style="background:var(--surface-2);border-color:var(--border);">
         <div class="flex items-center justify-between gap-2">
           <span class="ayah-badge">${d.vk}</span>
-          <button class="btn-accent px-2.5 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${d.s}, '${d.vk}')">Open Ayah</button>
+          <button class="btn-accent px-2.5 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${d.s}, ${jsStr(d.vk)})">Open Ayah</button>
         </div>
         <div class="font-ar text-xl text-right font-bold" style="line-height:2;">${escapeHtml(d.ar)}</div>
         <div class="font-ur text-sm text-right" style="color:var(--text);">${escapeHtml(d.ur)}</div>
@@ -4866,7 +5131,7 @@ function renderStudyTab() {
       <div class="font-ar text-xl font-bold text-right" style="color:var(--accent);">${escapeHtml(j.ar)}</div>
       <div class="text-[11px] font-semibold" style="color:var(--text-2);">${j.sv} – ${j.ev} • p.${j.ps}</div>
       <div class="flex gap-1">
-        <button class="btn-outline flex-1 py-1 rounded-lg text-[10px]" onclick="jumpToAyah(${startSurah}, '${j.sv}')">Read</button>
+        <button class="btn-outline flex-1 py-1 rounded-lg text-[10px]" onclick="jumpToAyah(${startSurah}, ${jsStr(j.sv)})">Read</button>
         <button class="btn-outline flex-1 py-1 rounded-lg text-[10px]" onclick="openPdfPage(${j.ps})">PDF</button>
       </div>
     </div>`;
@@ -4882,7 +5147,7 @@ function renderStudyTab() {
       <div class="text-xs font-semibold">${m.sv} → ${m.ev}</div>
       <div class="text-[11px]" style="color:var(--text-2);">PDF pp. ${m.ps}–${m.pe}</div>
       <div class="flex gap-1 pt-1">
-        <button class="btn-accent flex-1 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${startS}, '${m.sv}')">Read</button>
+        <button class="btn-accent flex-1 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${startS}, ${jsStr(m.sv)})">Read</button>
         <button class="btn-outline flex-1 py-1 rounded-lg text-[11px]" onclick="openPdfPage(${m.ps})">PDF p.${m.ps}</button>
       </div>
     </div>`;
@@ -4895,7 +5160,7 @@ function renderStudyTab() {
         <div class="text-xs font-extrabold truncate">#${s.n} • ${escapeHtml(sm.en)} (${s.vk})</div>
         <div class="text-[11px]" style="color:var(--text-2);">${s.t === 'obligatory' ? 'Wajib / Obligatory' : 'Recommended'} • PDF p.${s.pp}</div>
       </div>
-      <button class="btn-accent px-2.5 py-1.5 rounded-lg text-[11px] shrink-0" onclick="jumpToAyah(${s.s}, '${s.vk}')">Open</button>
+      <button class="btn-accent px-2.5 py-1.5 rounded-lg text-[11px] shrink-0" onclick="jumpToAyah(${s.s}, ${jsStr(s.vk)})">Open</button>
     </div>`;
   }).join('');
 
@@ -4971,14 +5236,23 @@ function loadNextQuizWord() {
       distractors.push(c);
     }
   }
-  const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+  const seenOpt = new Set();
+  const opts = [];
+  for (const c of [target, ...distractors]) {
+    const key = String(c.loc || '') + '|' + String(c.en || '') + '|' + String(c.ur || '');
+    if (seenOpt.has(key)) continue;
+    seenOpt.add(key);
+    opts.push(c);
+  }
+  const shuffled = opts.slice().sort(() => Math.random() - 0.5);
+  const correctIdx = shuffled.indexOf(target);
   state.quizCurrent = { target, answered: false };
   el('quizWordLoc').textContent = `Quran Word ${target.loc}`;
   el('quizWordAr').textContent = pickWordArabic(target);
   el('quizWordTl').textContent = target.tl || '';
   el('quizFeedback').textContent = '';
-  el('quizOptions').innerHTML = opts.map(o => `
-    <button class="btn-outline p-3 rounded-xl text-left space-y-0.5 quiz-opt" data-correct="${o.loc === target.loc ? '1' : '0'}">
+  el('quizOptions').innerHTML = shuffled.map((o, i) => `
+    <button class="btn-outline p-3 rounded-xl text-left space-y-0.5 quiz-opt" data-correct="${i === correctIdx ? '1' : '0'}">
       <div class="font-ur text-base font-bold text-right">${escapeHtml(o.ur)}</div>
       <div class="text-xs font-semibold" style="color:var(--text-2);">${escapeHtml(o.en)}</div>
     </button>
@@ -5043,13 +5317,13 @@ function renderLibraryTab() {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs font-extrabold">${escapeHtml(sm.en)} (${escapeHtml(vk)})</span>
-              <button class="text-[10px] font-bold px-2 py-0.5 rounded-full border" style="background:var(--surface);border-color:var(--border);color:var(--accent);" onclick="cycleBookmarkTag('${escapeHtml(vk)}')" title="Tap to change bookmark tag">${escapeHtml(tag)}</button>
+              <button class="text-[10px] font-bold px-2 py-0.5 rounded-full border" style="background:var(--surface);border-color:var(--border);color:var(--accent);" onclick="cycleBookmarkTag(${jsStr(vk)})" title="Tap to change bookmark tag">${escapeHtml(tag)}</button>
             </div>
             <div class="font-ar text-sm" style="color:var(--accent);">${escapeHtml(sm.ar)}</div>
           </div>
           <div class="flex gap-1.5 shrink-0">
-            <button class="btn-accent px-2.5 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${sNum}, '${escapeHtml(vk)}')">Read</button>
-            <button class="btn-outline px-2 py-1 rounded-lg text-[11px]" onclick="removeBookmark('${escapeHtml(vk)}')">Remove</button>
+            <button class="btn-accent px-2.5 py-1 rounded-lg text-[11px]" onclick="jumpToAyah(${sNum}, ${jsStr(vk)})">Read</button>
+            <button class="btn-outline px-2 py-1 rounded-lg text-[11px]" onclick="removeBookmark(${jsStr(vk)})">Remove</button>
           </div>
         </div>`;
       }).join('')
@@ -5063,8 +5337,8 @@ function renderLibraryTab() {
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold" style="color:var(--accent);">Ayah ${escapeHtml(vk)}</span>
             <div class="flex gap-1.5">
-              <button class="btn-outline px-2 py-0.5 rounded-lg text-[11px]" onclick="openNoteModal('${escapeHtml(vk)}')">Edit</button>
-              <button class="btn-accent px-2 py-0.5 rounded-lg text-[11px]" onclick="jumpToAyah(${sNum}, '${escapeHtml(vk)}')">Open</button>
+              <button class="btn-outline px-2 py-0.5 rounded-lg text-[11px]" onclick="openNoteModal(${jsStr(vk)})">Edit</button>
+              <button class="btn-accent px-2 py-0.5 rounded-lg text-[11px]" onclick="jumpToAyah(${sNum}, ${jsStr(vk)})">Open</button>
             </div>
           </div>
           <p class="text-xs whitespace-pre-wrap">${escapeHtml(state.notes[vk])}</p>
@@ -5077,7 +5351,7 @@ function renderLibraryTab() {
       ? state.history.map(h => {
           const sm = getSurahMeta(h.surah);
           const dt = h.ts ? new Date(h.ts).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-          return `<button class="rounded-xl p-2.5 border text-left flex items-center justify-between gap-2 btn-outline" onclick="jumpToAyah(${h.surah}, '${escapeHtml(h.verse_key)}')">
+          return `<button class="rounded-xl p-2.5 border text-left flex items-center justify-between gap-2 btn-outline" onclick="jumpToAyah(${h.surah}, ${jsStr(h.verse_key)})">
             <div class="min-w-0">
               <div class="text-xs font-extrabold truncate">${escapeHtml(sm.en)} (${escapeHtml(h.verse_key)})</div>
               <div class="text-[10px]" style="color:var(--text-2);">${escapeHtml(dt)}</div>
@@ -5090,6 +5364,7 @@ function renderLibraryTab() {
 }
 
 window.cycleBookmarkTag = function(vk) {
+  if (!isValidVerseKey(vk)) return;
   const cur = state.bookmarkTags[vk] || 'General';
   const nxt = BM_TAGS[(BM_TAGS.indexOf(cur) + 1) % BM_TAGS.length];
   state.bookmarkTags[vk] = nxt;
@@ -5099,6 +5374,7 @@ window.cycleBookmarkTag = function(vk) {
 };
 
 window.removeBookmark = function(vk) {
+  if (!isValidVerseKey(vk)) return;
   state.bookmarks = state.bookmarks.filter(x => x !== vk);
   delete state.bookmarkTags[vk];
   saveLS('fb_bookmarks', state.bookmarks);
@@ -5107,6 +5383,7 @@ window.removeBookmark = function(vk) {
   renderDesktopSidePane();
 };
 window.openNoteModal = function(vk) {
+  if (!isValidVerseKey(vk)) return;
   state.noteEditingKey = vk;
   el('noteModalTitle').textContent = `Study Note — Ayah ${vk}`;
   el('noteTextarea').value = state.notes[vk] || '';
@@ -5129,7 +5406,13 @@ function renderLangCheckboxes() {
 
 async function loadSqliteFile(file) {
   const prog = el('dbLoadProgress');
+  if (!file || !prog) return;
   prog.classList.remove('hidden');
+  if (file.size > 512 * 1024 * 1024) {
+    prog.textContent = 'SQLite file is too large (max 512 MB).';
+    showToast('SQLite file too large');
+    return;
+  }
   if (typeof initSqlJs !== 'function') {
     prog.textContent = 'WebAssembly SQLite engine (sql.js) requires an initial internet load to fetch the WASM runtime.';
     showToast('SQLite WASM runtime unavailable offline');
@@ -5138,6 +5421,7 @@ async function loadSqliteFile(file) {
   const totalMb = (file.size / 1048576).toFixed(1);
   const sqT0 = performance.now();
   prog.textContent = `Reading ${file.name} (0.0 / ${totalMb} MB)...`;
+  let newDb = null;
   try {
     const buf = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -5155,20 +5439,47 @@ async function loadSqliteFile(file) {
     });
     prog.textContent = `Initializing WebAssembly SQLite engine (${totalMb} MB)...`;
     const SQL = await initSqlJs({ locateFile: f => `./vendor/${f}` });
-    if (state.db) { try { state.db.close(); } catch (e) {} }
-    state.db = new SQL.Database(new Uint8Array(buf));
-    state.dbEditions = dbQueryAll("SELECT edition_id, slug, language_code, language_name, author, region FROM editions WHERE scope='ayah' ORDER BY is_default DESC, region, language_name");
-    el('dbStatusBadge').textContent = 'Full Offline SQLite';
-    el('dbStatusBadge').style.background = 'var(--accent-soft)';
-    el('dbStatusBadge').style.color = 'var(--accent)';
-    el('dbStatusBadge').style.borderColor = 'var(--accent)';
-    el('libModePill').textContent = `SQLite Loaded (${state.dbEditions.length} Editions)`;
-    prog.textContent = `SQLite loaded! All 6,236 Ayat, 83,749 verbatim Shah Rafi-ud-Deen WBW cells, ${state.dbEditions.length} multilingual editions, and FTS5 search are active offline.`;
+    newDb = new SQL.Database(new Uint8Array(buf));
+    const q = (sql, params = []) => {
+      let stmt = null;
+      try {
+        stmt = newDb.prepare(sql);
+        if (params && params.length) stmt.bind(params);
+        const rows = [];
+        while (stmt.step()) rows.push(stmt.getAsObject());
+        return rows;
+      } finally {
+        if (stmt) { try { stmt.free(); } catch (e) {} }
+      }
+    };
+    prog.textContent = `Validating database schema (${totalMb} MB)...`;
+    const requiredTables = ['ayats', 'words', 'editions', 'ayah_translations', 'word_translations', 'pdf_pages', 'pdf_rows', 'pdf_word_by_word', 'special_pages_content', 'pdf_page_margins', 'fts_ayats', 'fts_pdf_wbw'];
+    const tableNames = new Set(q("SELECT name FROM sqlite_master WHERE type IN ('table','view')").map(r => r.name));
+    const missing = requiredTables.filter(t => !tableNames.has(t));
+    if (missing.length) throw new Error('Missing required tables: ' + missing.join(', '));
+    const ayatCount = Number((q('SELECT COUNT(*) AS c FROM ayats')[0] || {}).c || 0);
+    const editions = q("SELECT edition_id, slug, language_code, language_name, author, region FROM editions WHERE scope='ayah' ORDER BY is_default DESC, region, language_name");
+    if (ayatCount < 1 || !editions.length) throw new Error('Database is empty or missing Quran/edition data');
+    const oldDb = state.db;
+    state.db = newDb;
+    newDb = null;
+    if (oldDb) { try { oldDb.close(); } catch (e) {} }
+    state.dbEditions = editions;
+    const badge = el('dbStatusBadge');
+    if (badge) {
+      badge.textContent = 'Full Offline SQLite';
+      badge.style.background = 'var(--accent-soft)';
+      badge.style.color = 'var(--accent)';
+      badge.style.borderColor = 'var(--accent)';
+    }
+    if (el('libModePill')) el('libModePill').textContent = `SQLite Loaded (${state.dbEditions.length} Editions)`;
+    prog.textContent = `SQLite loaded! ${ayatCount.toLocaleString()} Ayat, verbatim WBW cells, ${state.dbEditions.length} multilingual editions, and FTS5 search are active offline.`;
     renderLangCheckboxes();
     renderReader();
     showToast('Full Offline SQLite DB Loaded!');
   } catch (err) {
-    prog.textContent = `Failed to load SQLite DB: ${err.message}`;
+    if (newDb) { try { newDb.close(); } catch (e) {} }
+    prog.textContent = `Failed to load SQLite DB: ${err && err.message ? err.message : 'invalid database file'}`;
     showToast('SQLite load error');
   }
 }
@@ -5176,10 +5487,17 @@ async function loadSqliteFile(file) {
 function attachWebpFiles(fileList) {
   Object.values(state.webpBlobs).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
   state.webpBlobs = {};
+  if (!window.__webpUnloadBound) {
+    window.__webpUnloadBound = true;
+    window.addEventListener('beforeunload', () => {
+      Object.values(state.webpBlobs).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+    });
+  }
   let count = 0;
   Array.from(fileList || []).forEach(f => {
-    if (f.name.toLowerCase().endsWith('.webp')) {
-      state.webpBlobs[f.name] = URL.createObjectURL(f);
+    const base = String(f.name || '').split(/[\\/]/).pop();
+    if (/^[A-Za-z0-9_.-]+\.webp$/i.test(base) && !base.includes('..')) {
+      state.webpBlobs[base] = URL.createObjectURL(f);
       count++;
     }
   });
@@ -5234,7 +5552,7 @@ function renderPackManager() {
   if (jGrid) {
     jGrid.innerHTML = STARTER_DATA.juzs.map(j => {
       const ocrCached = ChunkStore.cachedKeys.has(`pdf_ocr:${j.n}`);
-      const sz = mf && mf.chunks && mf.chunks.pdf_ocr[String(j.n)] ? formatBytesShort(mf.chunks.pdf_ocr[String(j.n)].bytes) : '~215 KB';
+      const sz = mf && mf.chunks && mf.chunks.pdf_ocr && mf.chunks.pdf_ocr[String(j.n)] ? formatBytesShort(mf.chunks.pdf_ocr[String(j.n)].bytes) : '~215 KB';
       return `<button class="chunk-tile ${ocrCached ? 'cached' : ''}" data-load-juz="${j.n}" title="Juz ${j.n}: cache its Surahs + PDF OCR pack">
         <div class="text-xs font-extrabold">Juz ${j.n}</div>
         <div class="text-[10px] font-semibold mt-0.5">${ocrCached ? 'Saved ✓' : 'Download ' + sz}</div>
@@ -5336,7 +5654,7 @@ async function runBulkChunkDownload(label, tasks, skipModeCheck, nested) {
   if (ChunkStore.bulkRunning && !nested) { showToast('A download is already running'); return false; }
   if (!nested) ChunkStore.bulkRunning = true;
   try {
-    if (ChunkStore.mode === 'starter') {
+    if (!skipModeCheck && ChunkStore.mode === 'starter') {
       const ok = await ChunkStore.initAutoDetect().catch(() => false);
       if (!ok || ChunkStore.mode === 'starter') {
         showToast('Start local server (start_faiq_ul_bayan.py) or tap Connect data/ Folder first');
@@ -5414,16 +5732,34 @@ async function downloadAllWebpOffline(nested) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       listData = await res.json();
     } catch (err) {
-      setProgressUi(`Could not load page index: ${err.message}`, '0%', '', '', 'Error', 'ETA --');
+      setProgressUi(`Could not load page index: ${err && err.message ? err.message : 'network error'}`, '0%', '', '', 'Error', 'ETA --');
       el('btnCancelBulk').classList.add('hidden');
       if (!nested) hideDownloadStatus();
       showToast('Could not load data/pages_list.json');
       return false;
     }
 
-    const files = listData.files || [];
+    const rawFiles = Array.isArray(listData && listData.files) ? listData.files : [];
+    const files = [];
+    const seenNames = new Set();
+    for (const entry of rawFiles) {
+      if (!Array.isArray(entry) || typeof entry[0] !== 'string') continue;
+      const name = entry[0];
+      if (!/^[A-Za-z0-9_.-]+\.webp$/i.test(name) || name.includes('..') || seenNames.has(name)) continue;
+      const sz = Number(entry[1]) > 0 ? Number(entry[1]) : 0;
+      seenNames.add(name);
+      files.push([name, sz]);
+      if (files.length >= WEBP_TOTAL_PAGES) break;
+    }
+    if (!files.length) {
+      setProgressUi('Page index is empty or invalid', '0%', '', '', 'Error', 'ETA --');
+      el('btnCancelBulk').classList.add('hidden');
+      if (!nested) hideDownloadStatus();
+      showToast('Invalid data/pages_list.json');
+      return false;
+    }
     const totalCount = files.length;
-    const totalBytes = listData.total_bytes || files.reduce((a, b) => a + (b[1] || 0), 0);
+    const totalBytes = files.reduce((a, b) => a + (b[1] || 0), 0);
     ChunkStore.pagesTotalBytes = totalBytes;
     const cache = await caches.open(WEBP_CACHE_NAME);
 
@@ -5431,7 +5767,7 @@ async function downloadAllWebpOffline(nested) {
     let doneBytes = 0;
     let fetchedBytes = 0;
     let failedCount = 0;
-    const failedFiles = [];
+    let failedFiles = [];
     let cursor = 0;
     const startMs = performance.now();
     const updateUi = (activeName) => {
@@ -5439,7 +5775,7 @@ async function downloadAllWebpOffline(nested) {
       const speed = elapsed > 0.25 ? fetchedBytes / elapsed : 0;
       const remaining = Math.max(0, totalBytes - doneBytes);
       const eta = speed > 1024 ? remaining / speed : 0;
-      const pct = totalBytes > 0 ? Math.min(100, (doneBytes / totalBytes) * 100) : (doneCount / Math.max(1, totalCount)) * 100;
+      const pct = totalCount > 0 ? (doneCount / totalCount) * 100 : 100;
       setProgressUi(
         `Mushaf scans: ${activeName}`,
         `${Math.round(pct)}%`,
@@ -5449,6 +5785,11 @@ async function downloadAllWebpOffline(nested) {
         speed > 1024 ? `ETA ${fmtEta(eta)}` : 'ETA --'
       );
     };
+    const isImageResponse = (resp) => {
+      if (!resp || !resp.ok) return false;
+      const ct = (resp.headers.get('content-type') || '').toLowerCase();
+      return !ct || ct.startsWith('image/');
+    };
 
     const workers = Array.from({ length: 6 }, async () => {
       while (!ChunkStore.bulkCancelled) {
@@ -5456,28 +5797,27 @@ async function downloadAllWebpOffline(nested) {
         if (idx >= totalCount) break;
         const [name, sz] = files[idx];
         const url = `pages/${name}`;
+        let ok = false;
         try {
           const hit = await cache.match(url);
-          if (hit) {
-            doneCount++;
+          if (isImageResponse(hit)) {
             doneBytes += sz || 0;
-            if (doneCount % 25 === 0 || doneCount === totalCount) updateUi(name);
-            continue;
+            ok = true;
+          } else if (hit) {
+            try { await cache.delete(url); } catch (e) {}
           }
-          const resp = await fetch(url);
-          if (resp && resp.ok) {
-            await cache.put(url, resp.clone());
-            fetchedBytes += sz || 0;
-          } else {
-            failedCount++;
-            failedFiles.push(name);
+          if (!ok) {
+            const resp = await fetch(url);
+            if (isImageResponse(resp)) {
+              await cache.put(url, resp.clone());
+              fetchedBytes += sz || 0;
+              doneBytes += sz || 0;
+              ok = true;
+            }
           }
-        } catch (e) {
-          failedCount++;
-          failedFiles.push(name);
-        }
+        } catch (e) {}
+        if (!ok) { failedCount++; failedFiles.push(name); }
         doneCount++;
-        doneBytes += sz || 0;
         if (doneCount % 4 === 0 || doneCount === totalCount) updateUi(name);
       }
     });
@@ -5488,39 +5828,58 @@ async function downloadAllWebpOffline(nested) {
     if (!stopped && failedFiles.length) {
       setProgressUi(`Retrying ${failedFiles.length} failed scan(s)…`, '99%', `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`, `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`, 'Retrying...', 'ETA --');
       let retried = 0;
+      const stillFailed = [];
       for (const name of failedFiles.slice()) {
-        if (ChunkStore.bulkCancelled) break;
+        if (ChunkStore.bulkCancelled) { stillFailed.push(name); continue; }
+        const entry = files.find(f => f[0] === name);
+        const sz = entry ? (entry[1] || 0) : 0;
         try {
           const resp = await fetch(`pages/${name}`);
-          if (resp && resp.ok) { await cache.put(`pages/${name}`, resp.clone()); failedCount--; }
-        } catch (e) {}
+          if (isImageResponse(resp)) {
+            await cache.put(`pages/${name}`, resp.clone());
+            failedCount = Math.max(0, failedCount - 1);
+            doneBytes += sz;
+            fetchedBytes += sz;
+          } else {
+            stillFailed.push(name);
+          }
+        } catch (e) {
+          stillFailed.push(name);
+        }
         retried++;
         if (retried % 5 === 0) setProgressUi(`Retrying failed scans (${retried}/${failedFiles.length})…`, '99%', `${doneCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`, `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`, 'Retrying...', 'ETA --');
       }
+      failedFiles = stillFailed;
     }
 
+    const validUrls = new Set(files.map(([name]) => new URL(`pages/${name}`, location.href).href));
+    const existingKeys = await cache.keys();
+    for (const req of existingKeys) {
+      if (!validUrls.has(req.url)) { try { await cache.delete(req); } catch (e) {} }
+    }
     const keys = await cache.keys();
-    state.webpCachedCount = keys.length;
+    state.webpCachedCount = keys.filter(req => validUrls.has(req.url)).length;
     if (el('webpCountPill')) {
       el('webpCountPill').textContent = `${state.webpCachedCount.toLocaleString()} / ${totalCount.toLocaleString()} Scans Cached`;
     }
     const pctFinal = totalCount ? Math.round((doneCount / totalCount) * 100) : 100;
+    const remainingFailures = failedFiles.length;
     setProgressUi(
       stopped
         ? `Paused (${state.webpCachedCount.toLocaleString()} scans saved)`
-        : (failedCount ? `${failedCount} scan(s) could not be cached` : `All ${totalCount.toLocaleString()} Mushaf scans saved offline!`),
-      stopped ? `${pctFinal}%` : '100%',
+        : (remainingFailures ? `${remainingFailures} scan(s) could not be cached` : `All ${totalCount.toLocaleString()} Mushaf scans saved offline!`),
+      stopped ? `${pctFinal}%` : (remainingFailures ? `${pctFinal}%` : '100%'),
       `${state.webpCachedCount.toLocaleString()} / ${totalCount.toLocaleString()} pages`,
       `${(doneBytes / 1048576).toFixed(1)} / ${(totalBytes / 1048576).toFixed(1)} MB`,
-      stopped ? 'Paused' : failedCount ? 'Retry needed' : 'Offline Ready',
+      stopped ? 'Paused' : remainingFailures ? 'Retry needed' : 'Offline Ready',
       stopped ? 'Tap again to resume' : 'ETA 0:00'
     );
     el('btnCancelBulk').classList.add('hidden');
     renderPackManager();
     refreshStorageDiagnostics();
     if (!nested) hideDownloadStatus();
-    if (!nested) showToast(stopped ? 'Scan download paused — progress saved' : 'All Mushaf scans saved for offline use!');
-    return !stopped && failedCount === 0;
+    if (!nested) showToast(stopped ? 'Scan download paused — progress saved' : (remainingFailures ? `${remainingFailures} scan(s) could not be saved` : 'All Mushaf scans saved for offline use!'));
+    return !stopped && remainingFailures === 0;
   } finally {
     if (!nested) ChunkStore.bulkRunning = false;
   }
@@ -5593,20 +5952,24 @@ async function downloadEntireAppOffline() {
   }
 }
 
+const T_VALID_MODES = ['flow', 'focus', 'textscan', 'scan', 'teleprompter'];
+const T_VALID_THEMES = ['ivory', 'oled', 'emerald', 'sepia'];
 const T = {
   open: false,
-  mode: loadLS('fb_t_mode', 'flow'),
-  theme: loadLS('fb_t_theme', 'ivory'),
-  fontSize: loadLS('fb_t_font', 36),
-  lineHeight: loadLS('fb_t_line', 2.4),
-  brightness: loadLS('fb_t_bright', 100),
-  showUrdu: loadLS('fb_t_urdu', true),
-  showEng: loadLS('fb_t_eng', false),
-  showWbw: loadLS('fb_t_wbw', false),
-  tsShowWbw: loadLS('fb_ts_wbw', true),
-  tsShowPara: loadLS('fb_ts_para', true),
-  tsShowIcons: loadLS('fb_ts_icons', false),
-  hifzMode: 0,
+  readerAyats: null,
+  lastRecordedKey: '',
+  mode: pickAllowed(loadLS('fb_t_mode', 'flow'), T_VALID_MODES, 'flow'),
+  theme: pickAllowed(loadLS('fb_t_theme', 'ivory'), T_VALID_THEMES, 'ivory'),
+  fontSize: clampInt(loadLS('fb_t_font', 36), 20, 64, 36),
+  lineHeight: clampNum(loadLS('fb_t_line', 2.4), 1.4, 3.2, 2.4),
+  brightness: clampInt(loadLS('fb_t_bright', 100), 60, 120, 100),
+  showUrdu: toBool(loadLS('fb_t_urdu', true), true),
+  showEng: toBool(loadLS('fb_t_eng', false), false),
+  showWbw: toBool(loadLS('fb_t_wbw', false), false),
+  tsShowWbw: toBool(loadLS('fb_ts_wbw', true), true),
+  tsShowPara: toBool(loadLS('fb_ts_para', true), true),
+  tsShowIcons: toBool(loadLS('fb_ts_icons', false), false),
+  hifzMode: clampInt(loadLS('fb_t_hifz', 0), 0, 2, 0),
   hudHidden: false,
   activeIdx: 0,
   ayats: [],
@@ -5650,7 +6013,8 @@ function releaseWakeLock() {
 }
 
 async function openTilawatStudio(surahNum = null, ayahNum = null) {
-  if (surahNum) state.surah = Number(surahNum);
+  if (!T.open) T.readerAyats = Array.isArray(window.__currentAyats) ? window.__currentAyats : [];
+  if (surahNum) state.surah = clampInt(surahNum, 1, 114, state.surah);
   T.open = true;
   el('tilawatOverlay').classList.add('open');
   updateScrollLock();
@@ -5659,7 +6023,7 @@ async function openTilawatStudio(surahNum = null, ayahNum = null) {
   toggleTilawatOcr(false);
 
   if (!el('tSurahSelect').options.length) {
-    el('tSurahSelect').innerHTML = STARTER_DATA.surahs.map(s => `<option value="${s.n}">${s.n}. ${s.en} — ${s.ar}</option>`).join('');
+    el('tSurahSelect').innerHTML = STARTER_DATA.surahs.map(s => `<option value="${s.n}">${s.n}. ${escapeHtml(s.en)} — ${escapeHtml(s.ar)}</option>`).join('');
   }
   el('tSurahSelect').value = String(state.surah);
   applyTilawatTheme(T.theme);
@@ -5698,6 +6062,12 @@ function closeTilawatStudio() {
   if (T.sessionInterval) { clearInterval(T.sessionInterval); T.sessionInterval = null; }
   releaseWakeLock();
   exitElementFullscreen(el('tilawatOverlay'));
+  const qa = el('quranAudio');
+  if (qa && !qa.paused) { try { qa.pause(); } catch (e) {} }
+  syncPlayButtons(false);
+  window.__currentAyats = Array.isArray(T.readerAyats) ? T.readerAyats : [];
+  T.readerAyats = null;
+  T.lastRecordedKey = '';
   el('tilawatOverlay').classList.remove('open', 'hud-hidden', 't-scan-mode', 't-textscan-mode');
   T.hudHidden = false;
   cancelHudAutoHide();
@@ -5707,6 +6077,7 @@ function closeTilawatStudio() {
 }
 
 function applyTilawatTheme(th) {
+  th = pickAllowed(th, T_VALID_THEMES, 'ivory');
   T.theme = th;
   saveLS('fb_t_theme', th);
   el('tilawatOverlay').setAttribute('data-t-theme', th);
@@ -5738,7 +6109,8 @@ function syncTilawatSettingsUI() {
 }
 
 async function loadTilawatSurah(surahNum, targetAyahNum = null) {
-  state.surah = Number(surahNum);
+  state.surah = clampInt(surahNum, 1, 114, state.surah);
+  T.lastRecordedKey = '';
   saveLS('fb_surah', state.surah);
   el('tSurahSelect').value = String(state.surah);
   el('surahSelect').value = String(state.surah);
@@ -5788,7 +6160,10 @@ async function renderTilawatStage() {
     el('tProgressBar').style.width = Math.round(((T.activeIdx + 1) / Math.max(1, T.ayats.length)) * 100) + '%';
     const isBm = state.bookmarks.includes(cur.verse_key);
     el('tBookmarkBtn').classList.toggle('active', isBm);
-    recordLastRead(state.surah, cur.ayah_number, cur.verse_key);
+    if (T.lastRecordedKey !== cur.verse_key) {
+      T.lastRecordedKey = cur.verse_key;
+      recordLastRead(state.surah, cur.ayah_number, cur.verse_key);
+    }
   }
 
   if (T.mode === 'textscan') {
@@ -5920,7 +6295,7 @@ async function renderTilawatStage() {
     </div>`;
     el('tStage').scrollTop = 0;
     const lbl = el('tScanLabel');
-    if (lbl) lbl.textContent = `Page ${pg} / 1459`;
+    if (lbl) lbl.textContent = `Page ${pg} / ${WEBP_TOTAL_PAGES}`;
     const zv = el('tScanZoomVal');
     if (zv) zv.textContent = Math.round(T.scanZoom * 100) + '%';
     if (el('tOcrPanel')?.classList.contains('open')) renderTilawatOcrBody();
@@ -5939,17 +6314,18 @@ async function renderTilawatStage() {
       } catch (e) {}
     }
     const m = pd.meta || {};
-    const fname = m.webp_filename || `p${String(pg).padStart(4, '0')}.webp`;
+    const fname = safeWebpFilename(m.webp_filename, pg);
     const blobUrl = await resolveWebpUrl(pg, fname);
     const src = blobUrl || (isLocalAssetOrigin() && !window.location.hostname.includes('googleusercontent') ? `pages/${fname}` : '');
     const nightFilter = (T.theme === 'oled' || T.theme === 'emerald') ? 'invert(0.92) hue-rotate(180deg)' : (T.theme === 'sepia' ? 'sepia(0.35)' : 'none');
     T.scanRows = pd.rows || [];
+    T.tsMeta = m;
     inner.innerHTML = `<div class="t-page-wrap" id="tPageWrap">
       ${src ? `<img id="tScanImg" src="${src}" alt="Mushaf Page ${pg}" style="max-width:${Math.round(T.scanZoom * 100)}%;max-height:${Math.round(T.scanZoom * 100)}%;filter:${nightFilter};">`
             : `<div class="text-center space-y-2 p-6"><div class="text-sm font-bold">${escapeHtml(fname)}</div><p class="text-xs" style="color:var(--t-text-2);">Run via start_faiq_ul_bayan.py alongside your pages/ folder, or attach pages/ in Library.</p></div>`}
     </div>`;
     const lbl = el('tScanLabel');
-    if (lbl) lbl.textContent = `Page ${pg} / 1459`;
+    if (lbl) lbl.textContent = `Page ${pg} / ${WEBP_TOTAL_PAGES}`;
     const zv = el('tScanZoomVal');
     if (zv) zv.textContent = Math.round(T.scanZoom * 100) + '%';
     if (el('tOcrPanel')?.classList.contains('open')) renderTilawatOcrBody();
@@ -5968,7 +6344,7 @@ async function renderTilawatStage() {
         ${escapeHtml(getTilawatAyahArabic(cur))} <span class="t-ayah-medallion">۝${toArabicDigits(cur.ayah_number)}</span>
       </div>
       ${T.showWbw && cur.words && cur.words.length ? `<div class="flex flex-wrap justify-center gap-2 max-w-3xl" dir="rtl">
-        ${cur.words.map(w => `<button class="rounded-xl px-2.5 py-1.5 border text-center cursor-pointer" style="background:var(--t-card);border-color:var(--t-border);" onclick="event.stopPropagation();openWordSheet('${escapeHtml(cur.verse_key)}','${escapeHtml(w.loc)}')">
+        ${cur.words.map(w => `<button class="rounded-xl px-2.5 py-1.5 border text-center cursor-pointer" style="background:var(--t-card);border-color:var(--t-border);" onclick="event.stopPropagation();openWordSheet(${jsStr(cur.verse_key)}, ${jsStr(w.loc)})">
           <div class="font-ar text-lg leading-snug">${escapeHtml(pickWordArabic(w))}</div>
           <div class="t-tr-txt font-ur text-xs mt-0.5" style="color:var(--t-accent);">${escapeHtml((w.langs && w.langs[state.wbwLang]) || w.ur || w.en || '')}</div>
         </button>`).join('')}
@@ -5998,7 +6374,7 @@ async function renderTilawatStage() {
           ${escapeHtml(getTilawatAyahArabic(a))} <span class="t-ayah-medallion">۝${toArabicDigits(a.ayah_number)}</span>
         </div>
         ${T.showWbw && a.words && a.words.length ? `<div class="flex flex-wrap gap-1.5 mt-3 pt-2.5 border-t" dir="rtl" style="border-color:var(--t-border);">
-          ${a.words.map(w => `<span class="px-2 py-1 rounded-lg border text-center cursor-pointer" style="background:var(--t-bg);border-color:var(--t-border);" onclick="event.stopPropagation();openWordSheet('${escapeHtml(a.verse_key)}','${escapeHtml(w.loc)}')">
+          ${a.words.map(w => `<span class="px-2 py-1 rounded-lg border text-center cursor-pointer" style="background:var(--t-bg);border-color:var(--t-border);" onclick="event.stopPropagation();openWordSheet(${jsStr(a.verse_key)}, ${jsStr(w.loc)})">
             <span class="font-ar text-base block">${escapeHtml(pickWordArabic(w))}</span>
             <span class="t-tr-txt font-ur text-[11px] block" style="color:var(--t-accent);">${escapeHtml((w.langs && w.langs[state.wbwLang]) || w.ur || w.en || '')}</span>
           </span>`).join('')}
@@ -6095,7 +6471,7 @@ function goPrevTilawatPage() {
     if (T.scanPage > 1) {
       T.scanPage--;
       renderTilawatStage();
-      showTilawatHint(`Page ${T.scanPage} / 1459`);
+      showTilawatHint(`Page ${T.scanPage} / ${WEBP_TOTAL_PAGES}`);
     } else showTilawatHint('First Mushaf Page');
     return;
   }
@@ -6106,10 +6482,10 @@ function goPrevTilawatPage() {
 }
 function goNextTilawatPage() {
   if (T.mode === 'scan' || T.mode === 'textscan') {
-    if (T.scanPage < 1459) {
+    if (T.scanPage < WEBP_TOTAL_PAGES) {
       T.scanPage++;
       renderTilawatStage();
-      showTilawatHint(`Page ${T.scanPage} / 1459`);
+      showTilawatHint(`Page ${T.scanPage} / ${WEBP_TOTAL_PAGES}`);
     } else showTilawatHint('Last Mushaf Page');
     return;
   }
@@ -6163,7 +6539,7 @@ function applyUrlHashRoute() {
   if (!h) return false;
   const params = new URLSearchParams(h);
   if (params.has('tilawat')) {
-    const s = Number(params.get('tilawat')) || state.surah;
+    const s = clampInt(Number(params.get('tilawat')) || state.surah, 1, 114, state.surah);
     openTilawatStudio(s);
     return true;
   }
@@ -6262,7 +6638,7 @@ function renderDesktopSidePane() {
     const sNum = Number(vk.split(':')[0]);
     const sm = getSurahMeta(sNum);
     const tag = state.bookmarkTags[vk] || 'General';
-    return `<button class="desk-surah-item" onclick="jumpToAyah(${sNum}, '${escapeHtml(vk)}')">
+    return `<button class="desk-surah-item" onclick="jumpToAyah(${sNum}, ${jsStr(vk)})">
       <div class="min-w-0">
         <div class="text-[11px] font-extrabold truncate">${escapeHtml(sm.en)} (${escapeHtml(vk)})</div>
         <div class="text-[10px]" style="color:var(--text-2);">${escapeHtml(tag)}${state.notes[vk] ? ' • Has note' : ''}</div>
@@ -6286,13 +6662,13 @@ function initAdaptiveUi() {
 
   document.querySelectorAll('.app-theme-card').forEach(c => c.addEventListener('click', () => applyTheme(c.dataset.appTheme)));
   document.querySelectorAll('.app-script-btn').forEach(b => b.addEventListener('click', () => {
-    state.script = b.dataset.appScript;
+    state.script = pickAllowed(b.dataset.appScript, VALID_SCRIPTS, state.script);
     saveLS('fb_script', state.script);
     syncScriptBtns();
     renderReader();
   }));
   if (el('appArSlider')) el('appArSlider').addEventListener('input', e => {
-    state.arSize = Number(e.target.value);
+    state.arSize = clampInt(e.target.value, 18, 64, state.arSize);
     if (el('arSizeSlider')) el('arSizeSlider').value = String(state.arSize);
     if (el('arSizeVal')) el('arSizeVal').textContent = `${state.arSize}px`;
     if (el('appArVal')) el('appArVal').textContent = `${state.arSize}px`;
@@ -6300,7 +6676,7 @@ function initAdaptiveUi() {
     saveLS('fb_ar_size', state.arSize);
   });
   if (el('appUrSlider')) el('appUrSlider').addEventListener('input', e => {
-    state.urSize = Number(e.target.value);
+    state.urSize = clampInt(e.target.value, 12, 40, state.urSize);
     if (el('urSizeSlider')) el('urSizeSlider').value = String(state.urSize);
     if (el('urSizeVal')) el('urSizeVal').textContent = `${state.urSize}px`;
     if (el('appUrVal')) el('appUrVal').textContent = `${state.urSize}px`;
@@ -6356,7 +6732,6 @@ function initAdaptiveUi() {
 }
 
 function init() {
-  updateReadingStreak();
   applyTypographyVars();
 
   const surahOpts = STARTER_DATA.surahs.map(s =>
@@ -6469,7 +6844,7 @@ function init() {
 
   el('langFilterInput').addEventListener('input', e => { state.langFilter = e.target.value; renderLangCheckboxes(); });
   el('wbwLangSelect').addEventListener('change', async e => {
-    state.wbwLang = e.target.value;
+    state.wbwLang = pickAllowed(e.target.value, VALID_WBW_LANGS, state.wbwLang);
     saveLS('fb_wbw_lang', state.wbwLang);
     if (state.wbwLang !== 'ur' && state.wbwLang !== 'en' && !isWbwCached(state.wbwLang)) {
       showToast(`Downloading ${WBW_LANG_NAMES[state.wbwLang] || state.wbwLang} word pack…`);
@@ -6480,7 +6855,7 @@ function init() {
     renderReader();
   });
   el('reciterSelect').addEventListener('change', e => {
-    state.reciter = e.target.value;
+    state.reciter = sanitizeReciter(e.target.value);
     saveLS('fb_reciter', state.reciter);
     if (el('tReciterSelect')) el('tReciterSelect').value = state.reciter;
     showToast(`Reciter: ${RECITERS[state.reciter]}`);
@@ -6511,20 +6886,20 @@ function init() {
     renderReader();
   });
   document.querySelectorAll('.script-btn').forEach(b => b.addEventListener('click', () => {
-    state.script = b.dataset.script;
+    state.script = pickAllowed(b.dataset.script, VALID_SCRIPTS, state.script);
     saveLS('fb_script', state.script);
     syncScriptBtns();
     renderReader();
   }));
 
   el('arSizeSlider').addEventListener('input', e => {
-    state.arSize = Number(e.target.value);
+    state.arSize = clampInt(e.target.value, 18, 64, state.arSize);
     el('arSizeVal').textContent = `${state.arSize}px`;
     applyTypographyVars();
     saveLS('fb_ar_size', state.arSize);
   });
   el('urSizeSlider').addEventListener('input', e => {
-    state.urSize = Number(e.target.value);
+    state.urSize = clampInt(e.target.value, 12, 40, state.urSize);
     el('urSizeVal').textContent = `${state.urSize}px`;
     applyTypographyVars();
     saveLS('fb_ur_size', state.urSize);
@@ -6577,7 +6952,7 @@ function init() {
     }
     const hStyle = e.target.closest('.hifz-style-btn');
     if (hStyle) {
-      state.hifzStyle = hStyle.dataset.hstyle;
+      state.hifzStyle = pickAllowed(hStyle.dataset.hstyle, VALID_HIFZ_STYLES, 'first_word');
       saveLS('fb_hifz_style', state.hifzStyle);
       renderReader();
       return;
@@ -6662,8 +7037,12 @@ function init() {
       if (ay) {
         const deepUrl = window.location.protocol.startsWith('http') ? `\n${window.location.origin}${window.location.pathname}#s=${ay.surah_number}&a=${ay.ayah_number}` : '';
         const shareStr = `${pickAyahArabic(ay)}\n\n${ay.urdu_jalandhari_default}\n\n${ay.english_sahih}\n— Quran ${ay.verse_key} (Faiq-ul-Bayan)${deepUrl}`;
-        if (navigator.share) navigator.share({ title: `Quran ${ay.verse_key}`, text: shareStr }).catch(() => copyText(shareStr));
-        else copyText(shareStr);
+        if (navigator.share) {
+          navigator.share({ title: `Quran ${ay.verse_key}`, text: shareStr }).catch(err => {
+            if (err && err.name === 'AbortError') return;
+            copyText(shareStr);
+          });
+        } else copyText(shareStr);
       }
       return;
     }
@@ -6908,12 +7287,14 @@ function init() {
       state.quizScore++; state.quizStreak++;
       if (state.quizStreak > state.quizBest) state.quizBest = state.quizStreak;
       saveLS('fb_quiz_score', state.quizScore);
+      saveLS('fb_quiz_streak', state.quizStreak);
       saveLS('fb_quiz_best', state.quizBest);
       btn.style.background = 'var(--accent-soft)'; btn.style.borderColor = 'var(--accent)';
       el('quizFeedback').textContent = 'Correct! MashaAllah!';
       el('quizFeedback').style.color = 'var(--accent)';
     } else {
       state.quizStreak = 0;
+      saveLS('fb_quiz_streak', state.quizStreak);
       btn.style.borderColor = 'var(--danger)';
       btn.style.background = 'var(--danger-soft)';
       const correctBtn = el('quizOptions').querySelector('[data-correct="1"]');
@@ -6945,7 +7326,8 @@ function init() {
   };
   el('noteSaveBtn').addEventListener('click', () => {
     const vk = state.noteEditingKey;
-    const txt = el('noteTextarea').value.trim();
+    if (!isValidVerseKey(vk)) { closeAllSheets(); return; }
+    const txt = el('noteTextarea').value.trim().slice(0, 5000);
     if (txt) state.notes[vk] = txt;
     else delete state.notes[vk];
     saveLS('fb_notes', state.notes);
@@ -6957,6 +7339,7 @@ function init() {
   });
   el('noteDeleteBtn').addEventListener('click', () => {
     const vk = state.noteEditingKey;
+    if (!isValidVerseKey(vk)) { closeAllSheets(); return; }
     delete state.notes[vk];
     saveLS('fb_notes', state.notes);
     closeAllSheets();
@@ -6990,9 +7373,12 @@ function init() {
       hifzMemorized: state.hifzMemorized,
       lastRead: state.lastRead,
       streak: state.streak,
+      dailyLog: state.dailyLog,
       dailyGoal: state.dailyGoal,
+      dailyAyahCollapsed: state.dailyAyahCollapsed,
       tasbih: state.tasbih,
       quizScore: state.quizScore,
+      quizStreak: state.quizStreak,
       quizBest: state.quizBest
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -7004,22 +7390,29 @@ function init() {
     showToast('Full study backup exported');
   });
   el('importBackupInput').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
+    const input = e.target;
+    const f = input.files && input.files[0];
     if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { input.value = ''; showToast('Backup file is too large'); return; }
     f.text().then(t => {
-      const d = JSON.parse(t);
-      if (Array.isArray(d.bookmarks)) state.bookmarks = d.bookmarks;
-      if (d.bookmarkTags && typeof d.bookmarkTags === 'object') state.bookmarkTags = d.bookmarkTags;
-      if (Array.isArray(d.history)) state.history = d.history;
-      if (d.notes && typeof d.notes === 'object') state.notes = d.notes;
-      if (Array.isArray(d.khatmJuz)) state.khatmJuz = d.khatmJuz;
-      if (Array.isArray(d.hifzMemorized)) state.hifzMemorized = d.hifzMemorized;
-      if (d.lastRead) state.lastRead = d.lastRead;
-      if (d.streak) state.streak = d.streak;
-      if (typeof d.dailyGoal === 'number') state.dailyGoal = d.dailyGoal;
-      if (d.tasbih && typeof d.tasbih === 'object') state.tasbih = d.tasbih;
-      if (typeof d.quizScore === 'number') state.quizScore = d.quizScore;
-      if (typeof d.quizBest === 'number') state.quizBest = d.quizBest;
+      let d;
+      try { d = JSON.parse(t); } catch (err) { input.value = ''; showToast('Invalid backup JSON'); return; }
+      if (!d || typeof d !== 'object' || Array.isArray(d)) { input.value = ''; showToast('Invalid backup JSON'); return; }
+      if (Array.isArray(d.bookmarks)) state.bookmarks = sanitizeVerseList(d.bookmarks);
+      if (d.bookmarkTags && typeof d.bookmarkTags === 'object') state.bookmarkTags = sanitizeTags(d.bookmarkTags);
+      if (Array.isArray(d.history)) state.history = sanitizeHistory(d.history);
+      if (d.notes && typeof d.notes === 'object') state.notes = sanitizeNotes(d.notes);
+      if (Array.isArray(d.khatmJuz)) state.khatmJuz = sanitizeKhatm(d.khatmJuz);
+      if (Array.isArray(d.hifzMemorized)) state.hifzMemorized = sanitizeVerseList(d.hifzMemorized);
+      if ('lastRead' in d) state.lastRead = sanitizeLastRead(d.lastRead);
+      if ('streak' in d) state.streak = sanitizeStreak(d.streak);
+      if ('dailyLog' in d) state.dailyLog = sanitizeDailyLog(d.dailyLog);
+      if (typeof d.dailyGoal === 'number') state.dailyGoal = clampInt(d.dailyGoal, 1, 200, state.dailyGoal);
+      if (typeof d.dailyAyahCollapsed === 'boolean') state.dailyAyahCollapsed = d.dailyAyahCollapsed;
+      if (d.tasbih && typeof d.tasbih === 'object') state.tasbih = sanitizeTasbih(d.tasbih);
+      if (typeof d.quizScore === 'number') state.quizScore = clampInt(d.quizScore, 0, 100000000, state.quizScore);
+      if (typeof d.quizStreak === 'number') state.quizStreak = clampInt(d.quizStreak, 0, 1000000, state.quizStreak);
+      if (typeof d.quizBest === 'number') state.quizBest = clampInt(d.quizBest, 0, 1000000, state.quizBest);
       saveLS('fb_bookmarks', state.bookmarks);
       saveLS('fb_bm_tags', state.bookmarkTags);
       saveLS('fb_history', state.history);
@@ -7028,15 +7421,20 @@ function init() {
       saveLS('fb_hifz_ayats', state.hifzMemorized);
       saveLS('fb_last_read', state.lastRead);
       saveLS('fb_streak', state.streak);
+      saveLS('fb_daily_log', state.dailyLog);
       saveLS('fb_daily_goal', state.dailyGoal);
+      saveLS('fb_daily_ayah_collapsed', state.dailyAyahCollapsed);
       saveLS('fb_tasbih', state.tasbih);
       saveLS('fb_quiz_score', state.quizScore);
+      saveLS('fb_quiz_streak', state.quizStreak);
       saveLS('fb_quiz_best', state.quizBest);
+      input.value = '';
+      renderDailyAyah();
       renderResumeBanner();
       syncDailyGoalUI();
       renderLibraryTab();
       showToast('Backup imported successfully');
-    }).catch(() => showToast('Invalid backup JSON'));
+    }).catch(() => { input.value = ''; showToast('Invalid backup JSON'); });
   });
 
   el('btnOpenTilawat').addEventListener('click', () => openTilawatStudio(state.surah));
@@ -7237,7 +7635,7 @@ function init() {
   }
   if (el('tTsWbwLang')) {
     el('tTsWbwLang').addEventListener('change', async e => {
-      const lc = e.target.value;
+      const lc = pickAllowed(e.target.value, VALID_WBW_LANGS, state.wbwLang);
       if (lc !== 'ur' && lc !== 'en' && !ChunkStore.cachedKeys.has(`wbw:${lc}`)) {
         showToast(`Downloading ${WBW_LANG_NAMES[lc] || lc} WBW...`);
         try { await ChunkStore.loadWbw(lc); } catch (err) { showToast(`Could not load ${lc} WBW`); }
@@ -7558,14 +7956,14 @@ function init() {
     renderLibraryTab();
   });
   document.querySelectorAll('.t-mode-btn').forEach(b => b.addEventListener('click', () => {
-    T.mode = b.dataset.tmode;
+    T.mode = pickAllowed(b.dataset.tmode, T_VALID_MODES, T.mode);
     saveLS('fb_t_mode', T.mode);
     syncTilawatSettingsUI();
     renderTilawatStage();
   }));
   document.querySelectorAll('.t-theme-btn').forEach(b => b.addEventListener('click', () => applyTilawatTheme(b.dataset.ttheme)));
   document.querySelectorAll('.t-script-btn').forEach(b => b.addEventListener('click', () => {
-    state.script = b.dataset.tscript;
+    state.script = pickAllowed(b.dataset.tscript, VALID_SCRIPTS, state.script);
     saveLS('fb_script', state.script);
     syncScriptBtns();
     syncTilawatSettingsUI();
@@ -7577,7 +7975,7 @@ function init() {
   el('tToggleUrdu').addEventListener('click', () => { T.showUrdu = !T.showUrdu; saveLS('fb_t_urdu', T.showUrdu); syncTilawatSettingsUI(); renderTilawatStage(); });
   el('tToggleEng').addEventListener('click', () => { T.showEng = !T.showEng; saveLS('fb_t_eng', T.showEng); syncTilawatSettingsUI(); renderTilawatStage(); });
   el('tToggleWbw').addEventListener('click', () => { T.showWbw = !T.showWbw; saveLS('fb_t_wbw', T.showWbw); syncTilawatSettingsUI(); renderTilawatStage(); });
-  el('tToggleHifz').addEventListener('click', () => { T.hifzMode = (T.hifzMode + 1) % 3; syncTilawatSettingsUI(); renderTilawatStage(); });
+  el('tToggleHifz').addEventListener('click', () => { T.hifzMode = (T.hifzMode + 1) % 3; saveLS('fb_t_hifz', T.hifzMode); syncTilawatSettingsUI(); renderTilawatStage(); });
   el('tSleepSelect').addEventListener('change', e => {
     const m = Number(e.target.value);
     T.sleepEndOfSurah = (m === -1);
@@ -7587,8 +7985,11 @@ function init() {
     else { el('tSleepBadge').textContent = `Sleep ${m}m`; el('tSleepBadge').classList.remove('hidden'); }
   });
   el('tLoopToggle').addEventListener('click', () => {
-    T.loopFrom = Math.max(1, Number(el('tLoopFrom').value) || 1);
-    T.loopTo = Math.max(T.loopFrom, Number(el('tLoopTo').value) || T.ayats.length);
+    const maxAy = Math.max(1, T.ayats.length);
+    T.loopFrom = clampInt(el('tLoopFrom').value, 1, maxAy, 1);
+    T.loopTo = clampInt(el('tLoopTo').value, T.loopFrom, maxAy, maxAy);
+    el('tLoopFrom').value = String(T.loopFrom);
+    el('tLoopTo').value = String(T.loopTo);
     T.loopEnabled = !T.loopEnabled;
     el('tLoopToggle').textContent = T.loopEnabled ? 'Active' : 'Off';
     el('tLoopToggle').classList.toggle('active', T.loopEnabled);
@@ -7613,7 +8014,7 @@ function init() {
     }
   });
   el('tReciterSelect').addEventListener('change', e => {
-    state.reciter = e.target.value;
+    state.reciter = sanitizeReciter(e.target.value);
     saveLS('fb_reciter', state.reciter);
     if (el('reciterSelect')) el('reciterSelect').value = state.reciter;
     if (!el('quranAudio').paused && T.ayats[T.activeIdx]) tilawatSelectAyah(T.activeIdx, true);

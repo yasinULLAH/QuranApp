@@ -17,6 +17,20 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const APP_ORIGIN = 'app://localhost';
+const APP_DIR = path.join(__dirname, 'app');
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+    app.quit();
+}
+
+app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+        if (win.isMinimized()) win.restore();
+        win.focus();
+    }
+});
 
 function isInternal(target) {
     try {
@@ -105,23 +119,42 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+        callback(false);
+    });
+    session.defaultSession.setPermissionCheckHandler(() => false);
+
     protocol.handle('app', (request) => {
-        const parsed = new URL(request.url);
-        const decodedPath = decodeURIComponent(parsed.pathname);
-        let relativePath = decodedPath.startsWith('/') ? decodedPath.slice(1) : decodedPath;
-        relativePath = path.normalize(relativePath).replace(/^(\.\.[\\/])+/, '');
-        const filePath = path.join(__dirname, 'app', relativePath);
-        if (!filePath.startsWith(path.join(__dirname, 'app'))) {
+        try {
+            const parsed = new URL(request.url);
+            if (parsed.protocol !== 'app:') {
+                return new Response('Not found', { status: 404 });
+            }
+            let decodedPath;
+            try {
+                decodedPath = decodeURIComponent(parsed.pathname || '/');
+            } catch (err) {
+                return new Response('Bad request', { status: 400 });
+            }
+            let relativePath = decodedPath.startsWith('/') ? decodedPath.slice(1) : decodedPath;
+            relativePath = path.normalize(relativePath).replace(/^(\.\.[\\/])+/, '');
+            const filePath = path.join(APP_DIR, relativePath);
+            const rel = path.relative(APP_DIR, filePath);
+            if (rel.startsWith('..') || path.isAbsolute(rel)) {
+                return new Response('Not found', { status: 404 });
+            }
+            return net.fetch(url.pathToFileURL(filePath).toString());
+        } catch (err) {
             return new Response('Not found', { status: 404 });
         }
-        return net.fetch(url.pathToFileURL(filePath).toString());
     });
 
     session.defaultSession.on('will-download', (event, item) => {
         try {
             const folder = path.join(app.getPath('downloads'), 'Faiq-ul-Bayan');
             fs.mkdirSync(folder, { recursive: true });
-            const original = item.getFilename() || `download-${Date.now()}`;
+            const raw = item.getFilename() || `download-${Date.now()}`;
+            const original = path.basename(raw).replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_') || `download-${Date.now()}`;
             const dot = original.lastIndexOf('.');
             const base = dot > 0 ? original.slice(0, dot) : original;
             const ext = dot > 0 ? original.slice(dot) : '';
