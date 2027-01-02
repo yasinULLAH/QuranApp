@@ -1,6 +1,6 @@
 {
   "id": "yasinullah/faiq-ul-bayan-quran-studio",
-  "fingerprint": "3f0245230b79bcf471a5f3c65ec8da05ac11a48a23667d1e431a3ec9e6369dd9",
+  "fingerprint": "acc69e8f27440c2076a6a6d27e2f85a337b5096feee8f29a70ffc207be3f8b04",
   "files": {
     "README.md": "3d6967d680bb67a1fd0135bca2874c4ad30025d892277d7560d6f6a65ff90dcf",
     "data/alquran_editions.json": "aebe1b594921b5c652d8a3104900024a0bc83a14048dbddc8b5197603ce40c13",
@@ -1689,6 +1689,6 @@
     "pages/p1459_surah_fahrist_06.webp": "ea22327d0604caf726e09bb60a9dbf857481723b448c8700e2e25f056d0a9669",
     "release/faiq_ul_bayan_quran_complete.sqlite": "f79891873cb9c5a4613f85a0d822e10244e63b38fa690b8591bf04d3a71c2a88",
     "source/faiq_ul_bayan.pdf": "a5a6aa929cfb655af208478dcf98be7ff0f71fbcbbc553c05b734f6e69464f8c",
-    "version.json": "696167b64457e4ee3d66fe955e810b2e1975f022bc8f6ae9c9d26799af05e803"
+    "version.json": "2a5926126ad1582ae7867641368dff9e821760d88d59a7a31fddcf85a1940ed0"
   }
 }
